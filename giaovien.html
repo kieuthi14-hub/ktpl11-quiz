@@ -406,11 +406,13 @@ function doPost(e) {
   return jsonOutput({ status: "success" });
 }`;
 
+    const DEFAULT_GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyL_4OgHA6eulcYxPz2iABkNA2xX5YDQK9cEi8FroH9I5N3DlrbN0VfLlz8rYHXQUBfGQ/exec";
+
     function getGoogleScriptUrl() {
       try {
-        return (localStorage.getItem(SCRIPT_URL_KEY) || "").trim();
+        return (localStorage.getItem(SCRIPT_URL_KEY) || "").trim() || DEFAULT_GOOGLE_SCRIPT_URL;
       } catch (e) {
-        return "";
+        return DEFAULT_GOOGLE_SCRIPT_URL;
       }
     }
 
@@ -527,7 +529,7 @@ function doPost(e) {
       let remoteSubs = [];
       if (scriptUrl && scriptUrl.includes("script.google.com")) {
         try {
-          const res = await fetch(`${scriptUrl}?action=list&_t=${Date.now()}`, { cache: "no-store" });
+          const res = await fetch(`${scriptUrl}?action=list&_t=${Date.now()}`);
           if (res.ok) {
             const data = await res.json();
             if (Array.isArray(data.submissions)) remoteSubs = data.submissions;
@@ -566,7 +568,7 @@ function doPost(e) {
       const scriptUrl = getGoogleScriptUrl();
       if (scriptUrl && scriptUrl.includes("script.google.com")) {
         try {
-          const res = await fetch(`${scriptUrl}?action=status&_t=${Date.now()}`, { cache: "no-store" });
+          const res = await fetch(`${scriptUrl}?action=status&_t=${Date.now()}`);
           if (res.ok) {
             const data = await res.json();
             if (data && data.nextCode) {
@@ -891,7 +893,7 @@ function doPost(e) {
       }
       out.innerText = "⏳ Đang kiểm tra kết nối Google Sheets...";
       try {
-        const res = await fetch(`${url}?action=status&_t=${Date.now()}`, { cache: "no-store" });
+        const res = await fetch(`${url}?action=status&_t=${Date.now()}`);
         const data = await res.json();
         out.innerText = `✅ Kết nối thành công! Đã phát ${data.seq} lượt • Mã đề tiếp theo: ${data.nextCode}.`;
       } catch (e) {
@@ -908,7 +910,7 @@ function doPost(e) {
 
       if (url && url.includes("script.google.com")) {
         try {
-          const res = await fetch(`${url}?action=resetSeq&_t=${Date.now()}`, { cache: "no-store" });
+          const res = await fetch(`${url}?action=resetSeq&_t=${Date.now()}`);
           const data = await res.json();
           if (data && data.ok) {
             out.innerText = "✅ Đã đặt lại cả Google Sheets và thiết bị về Mã đề 121!";
