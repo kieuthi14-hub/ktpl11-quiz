@@ -729,7 +729,8 @@ function doPost(e) {
       const s = filteredSubmissions[idx];
       if (!s) return;
 
-      document.getElementById("detail-title").innerText = `${s.name} • Lớp ${s.className} • Mã đề ${s.maDe}`;
+      const cleanClass = String(s.className || "").replace(/^lớp\s+/i, "").trim();
+      document.getElementById("detail-title").innerText = `${s.name} • Lớp ${cleanClass} • Mã đề ${s.maDe}`;
       const body = document.getElementById("detail-body");
 
       let shortRowsHtml = "";

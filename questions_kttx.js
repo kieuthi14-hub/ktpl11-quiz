@@ -9,19 +9,63 @@ const KTTX11_CODES = ["121", "122", "123", "124", "125", "126", "127", "128"];
 const SHORT_CONCEPTS = {
   hoc_tap: {
     canonical: "Năng lực học tập.",
-    accepted: ["nang luc hoc tap", "hoc tap"]
+    accepted: [
+      "nang luc hoc tap",
+      "hoc tap",
+      "nang luc tu hoc",
+      "tu hoc",
+      "tu hoc tap",
+      "nang luc tu hoc tap",
+      "hoc hoi",
+      "nang luc hoc hoi",
+      "tu hoc hoi",
+      "tich luy kien thuc",
+      "nang luc hoc tap tich luy kien thuc",
+      "hoc tap tich luy kien thuc",
+      "hoc tap va ren luyen",
+      "tu trau doi"
+    ]
   },
   lanh_dao: {
     canonical: "Năng lực lãnh đạo.",
-    accepted: ["nang luc lanh dao", "lanh dao"]
+    accepted: [
+      "nang luc lanh dao",
+      "lanh dao",
+      "lanh dao doanh nghiep",
+      "nang luc lanh dao doanh nghiep",
+      "dinh huong chien luoc",
+      "nang luc dinh huong"
+    ]
   },
   quan_li: {
     canonical: "Năng lực quản lí.",
-    accepted: ["nang luc quan li", "quan li"]
+    accepted: [
+      "nang luc quan li",
+      "quan li",
+      "quan li kinh doanh",
+      "nang luc quan li kinh doanh",
+      "quan tri",
+      "nang luc quan tri",
+      "to chuc quan li",
+      "nang luc to chuc quan li",
+      "nang luc to chuc",
+      "dieu hanh",
+      "nang luc dieu hanh"
+    ]
   },
   chuyen_mon: {
     canonical: "Năng lực chuyên môn.",
-    accepted: ["nang luc chuyen mon", "chuyen mon"]
+    accepted: [
+      "nang luc chuyen mon",
+      "chuyen mon",
+      "chuyen mon nghiep vu",
+      "nang luc chuyen mon nghiep vu",
+      "nghiep vu",
+      "nang luc nghiep vu",
+      "kien thuc chuyen mon",
+      "ki nang chuyen mon",
+      "tay nghe chuyen mon"
+    ]
   },
   cho_ai: {
     canonical: "Kinh doanh cho ai?",
@@ -30,9 +74,22 @@ const SHORT_CONCEPTS = {
       "ban cho ai",
       "ban hang cho ai",
       "kinh doanh ban cho ai",
+      "ban san pham cho ai",
+      "phuc vu ai",
+      "kinh doanh phuc vu ai",
+      "cho ai",
+      "khach hang la ai",
+      "khach hang nao",
+      "doi tuong khach hang",
+      "doi tuong khach hang nao",
+      "doi tuong nao",
       "ban cho doi tuong nao",
       "ban cho doi tuong khach hang nao",
-      "doi tuong khach hang nao"
+      "ban cho khach hang nao",
+      "kinh doanh cho doi tuong nao",
+      "kinh doanh cho doi tuong khach hang nao",
+      "xac dinh doi tuong khach hang",
+      "xac dinh khach hang"
     ]
   },
   mat_hang_gi: {
@@ -40,35 +97,73 @@ const SHORT_CONCEPTS = {
     accepted: [
       "kinh doanh mat hang gi",
       "mat hang gi",
+      "mat hang nao",
       "ban mat hang gi",
+      "ban mat hang nao",
+      "kinh doanh mat hang nao",
       "kinh doanh gi",
+      "kinh doanh cai gi",
       "ban hang gi",
+      "ban gi",
+      "ban cai gi",
       "ban san pham gi",
+      "ban san pham nao",
       "kinh doanh san pham gi",
+      "kinh doanh san pham nao",
+      "san pham gi",
       "ban loai gi",
+      "ban loai nao",
+      "ban banh gi",
       "ban banh loai nao",
       "ban loai banh nao"
     ]
   },
   sang_tao: {
     canonical: "Tính sáng tạo.",
-    accepted: ["tinh sang tao", "sang tao", "co tinh sang tao"]
+    accepted: [
+      "tinh sang tao",
+      "sang tao",
+      "co tinh sang tao",
+      "su sang tao",
+      "moi la",
+      "tinh moi la",
+      "doc dao",
+      "tinh doc dao",
+      "sang tao moi la",
+      "sang tao doc dao"
+    ]
   },
   trach_nhiem: {
     canonical: "Trách nhiệm.",
     accepted: [
       "trach nhiem",
+      "co trach nhiem",
+      "tinh than trach nhiem",
       "pham chat trach nhiem",
       "tinh trach nhiem",
       "trach nhiem xa hoi",
       "trach nhiem voi xa hoi",
+      "trach nhiem cong dong",
       "trach nhiem voi cong dong",
-      "trach nhiem voi moi truong"
+      "trach nhiem voi moi truong",
+      "trach nhiem bao ve moi truong",
+      "trach nhiem voi dat nuoc"
     ]
   },
   ton_trong_con_nguoi: {
     canonical: "Tôn trọng con người.",
-    accepted: ["ton trong con nguoi", "pham chat ton trong con nguoi"]
+    accepted: [
+      "ton trong con nguoi",
+      "pham chat ton trong con nguoi",
+      "ton trong",
+      "ton trong nhan vien",
+      "ton trong khach hang",
+      "ton trong nguoi lao dong",
+      "ton trong doi thu",
+      "ton trong doi thu canh tranh",
+      "ton trong quyen loi",
+      "ton trong moi nguoi"
+    ]
   },
   gan_ket_loi_ich: {
     canonical: "Gắn kết các lợi ích.",
@@ -76,24 +171,61 @@ const SHORT_CONCEPTS = {
       "gan ket cac loi ich",
       "gan ket loi ich",
       "pham chat gan ket cac loi ich",
-      "pham chat gan ket loi ich"
+      "pham chat gan ket loi ich",
+      "hai hoa loi ich",
+      "hai hoa cac loi ich",
+      "ket hop loi ich",
+      "ket hop cac loi ich",
+      "gan loi ich",
+      "gan ket loi ich doanh nghiep va xa hoi",
+      "gan ket loi ich doanh nghiep voi xa hoi",
+      "gan ket loi ich cong dong",
+      "loi ich chung",
+      "vi loi ich cong dong"
     ]
   },
   trung_thuc: {
     canonical: "Trung thực.",
-    accepted: ["trung thuc", "pham chat trung thuc", "tinh trung thuc"]
+    accepted: [
+      "trung thuc",
+      "pham chat trung thuc",
+      "tinh trung thuc",
+      "su trung thuc",
+      "giu chu tin",
+      "chu tin",
+      "thanh that",
+      "khong gian lan",
+      "trung thuc giu chu tin"
+    ]
   },
   nguyen_tac: {
     canonical: "Nguyên tắc.",
-    accepted: ["nguyen tac", "pham chat nguyen tac", "tinh nguyen tac"]
+    accepted: [
+      "nguyen tac",
+      "pham chat nguyen tac",
+      "tinh nguyen tac",
+      "co nguyen tac",
+      "tuan thu nguyen tac",
+      "giu nguyen tac",
+      "dung nguyen tac",
+      "tuan thu noi quy",
+      "giu bi mat kinh doanh",
+      "bao mat kinh doanh"
+    ]
   },
   tuan_thu_phap_luat: {
     canonical: "Tuân thủ pháp luật.",
     accepted: [
       "tuan thu phap luat",
       "quy tac tuan thu phap luat",
+      "pham chat tuan thu phap luat",
       "chap hanh phap luat",
-      "pham chat tuan thu phap luat"
+      "tuan thu luat",
+      "tuan thu luat phap",
+      "chap hanh luat phap",
+      "thuong ton phap luat",
+      "tuan thu quy dinh phap luat",
+      "tuan thu quy dinh cua phap luat"
     ]
   }
 };
@@ -123,6 +255,22 @@ function hasPhrase(haystack, phrase) {
   return re.test(haystack);
 }
 
+function levenshtein(a, b) {
+  const m = a.length;
+  const n = b.length;
+  if (Math.abs(m - n) > 1) return 2;
+  const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+  for (let i = 0; i <= m; i++) dp[i][0] = i;
+  for (let j = 0; j <= n; j++) dp[0][j] = j;
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+    }
+  }
+  return dp[m][n];
+}
+
 function gradeShortAnswer(rawInput, qData) {
   const norm = normViText(rawInput);
   if (!norm) return false;
@@ -147,15 +295,29 @@ function gradeShortAnswer(rawInput, qData) {
     return true;
   }
 
-  if (norm.length <= 90) {
+  if (norm.length <= 110) {
     const matchesTarget = targetAccepted.some(p => hasPhrase(norm, p) || hasPhrase(stripped, p));
-    if (!matchesTarget) return false;
+    if (matchesTarget) {
+      const matchesOther = Object.entries(SHORT_CONCEPTS).some(([cid, c]) => {
+        if (qData && cid === qData.conceptId) return false;
+        return c.accepted.some(p => hasPhrase(norm, p) || hasPhrase(stripped, p));
+      });
+      return !matchesOther;
+    }
+  }
 
-    const matchesOther = Object.entries(SHORT_CONCEPTS).some(([cid, c]) => {
+  const candidates = stripped && stripped !== norm ? [norm, stripped] : [norm];
+  const matchesTargetFuzzy = candidates.some(cand =>
+    cand.length >= 6 && targetAccepted.some(p => p.length >= 7 && levenshtein(cand, p) <= 1)
+  );
+  if (matchesTargetFuzzy) {
+    const matchesOtherFuzzy = Object.entries(SHORT_CONCEPTS).some(([cid, c]) => {
       if (qData && cid === qData.conceptId) return false;
-      return c.accepted.some(p => hasPhrase(norm, p) || hasPhrase(stripped, p));
+      return candidates.some(cand =>
+        cand.length >= 6 && c.accepted.some(p => p.length >= 7 && levenshtein(cand, p) <= 1)
+      );
     });
-    return !matchesOther;
+    return !matchesOtherFuzzy;
   }
 
   return false;
