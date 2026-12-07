@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <title>Quản Lý Điểm &amp; 8 Mã Đề KTTX - KTPL 11</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700;800&family=Fira+Code:wght@500;600&display=swap" rel="stylesheet">
+  <script src="rosters.js"></script>
+  <script src="questions_kttx.js"></script>
+  <style>
+    body { font-family: 'Lexend', sans-serif; }
+    .font-mono { font-family: 'Fira Code', monospace; }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.98);
+      backdrop-filter: blur(14px);
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-800 flex flex-col justify-between">
+
+  <!-- Header -->
+  <header class="bg-indigo-800 text-white py-3.5 shadow-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-3">
+        <span class="text-2xl">👩‍🏫</span>
+        <div>
+          <span class="text-[11px] font-semibold uppercase tracking-wider bg-indigo-950/80 px-2.5 py-0.5 rounded-full text-indigo-200">Khu Vực Giáo Viên • GDKT&amp;PL 11 KNTT</span>
+          <h1 class="text-base md:text-lg font-bold mt-0.5">Sổ Theo Dõi Điểm &amp; Quản Lý 8 Mã Đề KTTX</h1>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="index.html" class="bg-indigo-700 hover:bg-indigo-600 text-white text-xs font-semibold px-3 py-1.5 rounded-lg shadow transition flex items-center gap-1">
+          <span>🏠</span> <span class="hidden sm:inline">Trang làm bài HS</span>
+        </a>
+        <button id="header-change-pin-btn" type="button" onclick="openChangePinModal()" class="hidden bg-indigo-900/80 hover:bg-indigo-700 text-indigo-100 text-xs font-semibold px-2.5 py-1.5 rounded-lg transition flex items-center gap-1" title="Đổi mã PIN">
+          <span>🔑</span> <span class="hidden md:inline">Đổi mã PIN</span>
+        </button>
+        <button id="header-lock-btn" type="button" onclick="logoutTeacher()" class="hidden bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold px-3 py-1.5 rounded-lg shadow transition flex items-center gap-1" title="Khóa sổ điểm">
+          <span>🔒</span> <span>Khóa sổ</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-7xl mx-auto w-full p-4 flex-grow">
+
+    <!-- 1. MÀN HÌNH ĐĂNG NHẬP MÃ PIN -->
+    <div id="pin-screen" class="max-w-md mx-auto my-12 glass-card p-6 md:p-8 rounded-3xl shadow-xl border border-indigo-200 text-center">
+      <div class="w-16 h-16 bg-indigo-100 text-indigo-700 rounded-2xl flex items-center justify-center mx-auto text-3xl mb-4 shadow-inner">🔐</div>
+      <h2 class="text-xl font-black text-slate-800">Xác Thực Quyền Giáo Viên</h2>
+      <p class="text-slate-500 text-xs mt-1.5 mb-6">Khu vực dành riêng cho giáo viên để xem điểm, kiểm tra câu trả lời ngắn của học sinh, xem 8 mã đề đáp án và xuất Excel vnEdu môn KTPL 11.</p>
+
+      <form onsubmit="event.preventDefault(); verifyPin();" class="space-y-4">
+        <div class="text-left">
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Mật khẩu giáo viên (Mã PIN):</label>
+          <div class="relative">
+            <input type="password" id="input-pin" autofocus placeholder="Nhập mã PIN (Mặc định: 123456)..." class="w-full px-4 py-3 rounded-xl border-2 border-slate-300 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500 text-sm font-mono tracking-widest text-slate-800">
+            <button type="button" id="toggle-pin-btn" onclick="togglePinVisibility()" class="absolute right-3 top-3 text-slate-400 hover:text-slate-600 text-sm">👁️</button>
+          </div>
+          <div id="pin-error" class="hidden text-xs text-rose-600 font-bold mt-1.5">⚠️ Mật khẩu không chính xác!</div>
+        </div>
+
+        <div class="flex items-center gap-2 text-xs text-slate-600 text-left">
+          <input type="checkbox" id="remember-auth" checked class="w-4 h-4 text-indigo-600 rounded">
+          <label for="remember-auth">Ghi nhớ đăng nhập trên máy tính này</label>
+        </div>
+
+        <button type="submit" class="w-full bg-indigo-700 hover:bg-indigo-800 text-white font-black py-3 px-6 rounded-xl shadow-md transition text-sm">
+          Mở Sổ Điểm Giáo Viên 🔓
+        </button>
+      </form>
+    </div>
+
+    <!-- 2. DASHBOARD GIÁO VIÊN -->
+    <div id="dashboard-screen" class="hidden space-y-4">
+
+      <!-- Banner quản lý -->
+      <div class="bg-gradient-to-r from-indigo-900 via-indigo-800 to-blue-900 rounded-3xl p-5 text-white shadow-lg">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-bold bg-indigo-600 text-white px-2.5 py-0.5 rounded-full uppercase tracking-wider">GDKT&amp;PL 11 • KTTX</span>
+              <span id="seq-status-badge" class="text-xs font-extrabold bg-amber-400 text-slate-950 px-2.5 py-0.5 rounded-full">Mã đề tiếp theo: 121</span>
+              <span id="cloud-mode-badge" class="text-xs font-bold bg-slate-800 text-indigo-200 px-2.5 py-0.5 rounded-full">Chế độ cục bộ (chưa gắn Google Sheet)</span>
+            </div>
+            <h2 class="text-lg md:text-xl font-black mt-1.5">Sổ Điểm Kiểm Tra Thường Xuyên • 8 Mã Đề (121 – 128)</h2>
+            <p class="text-xs text-indigo-200 mt-0.5">Hệ thống tự động phát mã đề tuần tự 121 → 128 cho học sinh vào trước/sau và ẩn hoàn toàn đáp án sau khi nộp bài.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button type="button" onclick="openBanksModal()" class="bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black px-3.5 py-2 rounded-xl shadow transition flex items-center gap-1.5">
+              <span>📚</span> <span>Xem 8 Mã Đề &amp; Đáp Án</span>
+            </button>
+            <button type="button" onclick="openSheetConfigModal()" class="bg-indigo-700 hover:bg-indigo-600 text-white text-xs font-bold px-3.5 py-2 rounded-xl border border-indigo-500 shadow transition flex items-center gap-1.5">
+              <span>⚙️</span> <span>Cài đặt Google Sheets &amp; Mã Đề</span>
+            </button>
+            <button type="button" onclick="refreshDashboardData()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow transition flex items-center gap-1.5">
+              <span id="refresh-icon">🔄</span> <span>Làm mới</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5 thẻ thống kê tổng quan -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm text-center">
+          <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Tổng bài nộp</div>
+          <div id="stat-total" class="text-2xl font-black text-indigo-600 mt-0.5">0</div>
+        </div>
+        <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm text-center">
+          <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Điểm trung bình</div>
+          <div id="stat-avg" class="text-2xl font-black text-blue-600 mt-0.5">0.0</div>
+        </div>
+        <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm text-center">
+          <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Điểm cao nhất</div>
+          <div id="stat-max" class="text-2xl font-black text-emerald-600 mt-0.5">0.0</div>
+        </div>
+        <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm text-center">
+          <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Tỉ lệ đạt (≥ 5đ)</div>
+          <div id="stat-pass" class="text-2xl font-black text-teal-600 mt-0.5">0%</div>
+        </div>
+        <div onclick="filterViolationsOnly()" class="bg-white p-3.5 rounded-2xl border border-rose-200 hover:border-rose-400 cursor-pointer shadow-sm text-center transition col-span-2 sm:col-span-1">
+          <div class="text-[11px] font-bold text-rose-700 uppercase tracking-wider">🚨 Vi phạm thi</div>
+          <div id="stat-violations" class="text-2xl font-black text-rose-600 mt-0.5">0</div>
+        </div>
+      </div>
+
+      <!-- Thống kê phân bổ 8 mã đề -->
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+        <div class="flex items-center justify-between flex-wrap gap-2 mb-2.5">
+          <span class="text-xs font-extrabold text-slate-700 uppercase tracking-wider">🔑 Phân bổ bài nộp theo 8 mã đề (bấm vào mã để lọc nhanh)</span>
+          <button type="button" onclick="resetCodeFilter()" class="text-[11px] font-semibold text-indigo-600 hover:underline">Hiện tất cả mã đề</button>
+        </div>
+        <div id="code-distribution-bar" class="grid grid-cols-4 sm:grid-cols-8 gap-2"></div>
+      </div>
+
+      <!-- Thanh lọc & Xuất Excel -->
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2 flex-grow">
+            <select id="filter-class" onchange="applyFilters()" class="text-xs font-bold px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50/40 text-indigo-950">
+              <option value="ALL">Tất cả các lớp</option>
+            </select>
+            <select id="filter-code" onchange="applyFilters()" class="text-xs font-bold px-3 py-2 rounded-xl border border-slate-300 bg-white">
+              <option value="ALL">Tất cả mã đề</option>
+              <option value="121">Mã đề 121</option>
+              <option value="122">Mã đề 122</option>
+              <option value="123">Mã đề 123</option>
+              <option value="124">Mã đề 124</option>
+              <option value="125">Mã đề 125</option>
+              <option value="126">Mã đề 126</option>
+              <option value="127">Mã đề 127</option>
+              <option value="128">Mã đề 128</option>
+            </select>
+            <select id="filter-status" onchange="applyFilters()" class="text-xs font-semibold px-3 py-2 rounded-xl border border-slate-300 bg-white">
+              <option value="ALL">Tất cả trạng thái</option>
+              <option value="VIOLATION">🚨 Vi phạm chuyển tab / Thu sớm</option>
+            </select>
+            <input type="text" id="filter-search" oninput="applyFilters()" placeholder="🔍 Tìm tên học sinh, mã nộp..." class="text-xs px-3 py-2 rounded-xl border border-slate-300 flex-grow min-w-[180px] max-w-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button type="button" onclick="exportToExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow transition flex items-center gap-1.5">
+              <span>📥</span> <span>Xuất Excel (.CSV vnEdu)</span>
+            </button>
+            <button type="button" onclick="clearLocalSubmissions()" class="bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold px-3 py-2 rounded-xl border border-rose-200 transition">
+              <span>🗑️</span> <span>Xóa dữ liệu trên máy</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bảng điểm học sinh -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between flex-wrap gap-2">
+          <div class="font-bold text-slate-800 text-sm">📋 DANH SÁCH BÀI NỘP CỦA HỌC SINH</div>
+          <div id="last-updated-text" class="text-[11px] text-slate-400 font-mono">Chưa tải</div>
+        </div>
+
+        <div class="overflow-x-auto max-h-[580px] overflow-y-auto custom-scrollbar">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-100 sticky top-0 z-10 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase tracking-wider">
+              <tr>
+                <th class="py-3 px-3 text-center w-12">STT</th>
+                <th class="py-3 px-3">Họ và tên</th>
+                <th class="py-3 px-2 text-center">Lớp</th>
+                <th class="py-3 px-2 text-center">Mã đề</th>
+                <th class="py-3 px-2 text-center">Điểm (/10)</th>
+                <th class="py-3 px-2 text-center">TN / TLN</th>
+                <th class="py-3 px-3">Câu làm sai</th>
+                <th class="py-3 px-2 text-center">Thời gian</th>
+                <th class="py-3 px-2 text-center">Giám sát</th>
+                <th class="py-3 px-3 text-right">Ngày giờ nộp</th>
+                <th class="py-3 px-2 text-center">Chi tiết</th>
+              </tr>
+            </thead>
+            <tbody id="submissions-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+
+        <div id="empty-state" class="p-10 text-center text-slate-400 text-sm hidden">
+          Chưa có bài nộp nào phù hợp bộ lọc. Khi học sinh làm bài ở <b>index.html</b>, kết quả sẽ xuất hiện ngay tại đây!
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <footer class="py-3 text-center text-xs text-slate-500 border-t border-slate-200 bg-white">
+    Sổ Quản Lý Kiểm Tra GDKT&amp;PL 11 • Kết nối tri thức
+  </footer>
+
+  <!-- MODAL XEM CHI TIẾT BÀI LÀM HỌC SINH -->
+  <div id="detail-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-3 hidden">
+    <div class="bg-white w-full max-w-2xl max-h-[90vh] rounded-3xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
+      <div class="bg-indigo-800 text-white p-4 flex items-center justify-between">
+        <div>
+          <div class="text-[11px] uppercase tracking-wider text-indigo-200 font-bold">Chi tiết bài làm học sinh</div>
+          <h3 id="detail-title" class="text-base font-black mt-0.5">-</h3>
+        </div>
+        <button type="button" onclick="closeDetailModal()" class="text-white/80 hover:text-white text-2xl font-bold px-2">✕</button>
+      </div>
+      <div id="detail-body" class="p-5 overflow-y-auto custom-scrollbar space-y-4 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- MODAL XEM 8 MÃ ĐỀ & ĐÁP ÁN -->
+  <div id="banks-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-3 hidden">
+    <div class="bg-white w-full max-w-4xl max-h-[92vh] rounded-3xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
+      <div class="bg-indigo-800 text-white p-4 flex items-center justify-between">
+        <div>
+          <div class="text-[11px] uppercase tracking-wider text-indigo-200 font-bold">Ngân hàng đề gốc dành cho Giáo viên</div>
+          <h3 class="text-base font-black mt-0.5">📚 8 Mã Đề KTTX KTPL 11 (121 – 128) &amp; Đáp Án Chuẩn</h3>
+        </div>
+        <button type="button" onclick="closeBanksModal()" class="text-white/80 hover:text-white text-2xl font-bold px-2">✕</button>
+      </div>
+      <div class="p-3 bg-slate-50 border-b border-slate-200 flex flex-wrap gap-2" id="banks-tabs"></div>
+      <div id="banks-content" class="p-5 overflow-y-auto custom-scrollbar space-y-3 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- MODAL CÀI ĐẶT GOOGLE SHEETS & MÃ ĐỀ -->
+  <div id="sheet-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-3 hidden">
+    <div class="bg-white w-full max-w-2xl max-h-[92vh] rounded-3xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
+      <div class="bg-indigo-800 text-white p-4 flex items-center justify-between">
+        <div>
+          <div class="text-[11px] uppercase tracking-wider text-indigo-200 font-bold">Đồng bộ nhiều thiết bị</div>
+          <h3 class="text-base font-black mt-0.5">⚙️ Cấu Hình Google Sheets &amp; Thứ Tự Phát Mã Đề</h3>
+        </div>
+        <button type="button" onclick="closeSheetConfigModal()" class="text-white/80 hover:text-white text-2xl font-bold px-2">✕</button>
+      </div>
+      <div class="p-5 overflow-y-auto custom-scrollbar space-y-4 text-xs">
+        <div class="p-3.5 rounded-2xl bg-indigo-50 border border-indigo-200 text-indigo-950 leading-relaxed">
+          Để <b>mọi học sinh trên điện thoại/máy tính khác nhau</b> nhận mã đề tuần tự trước/sau (<b>121 → 122 → ... → 128</b>) và tự động gửi điểm về một bảng tính chung, cô dán <b>URL Web App Google Apps Script</b> (triển khai từ file <code>google_apps_script.js</code>) vào ô bên dưới.
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 uppercase mb-1">URL Web App Google Apps Script:</label>
+          <input type="url" id="input-script-url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <div class="flex flex-wrap gap-2 mt-2.5">
+            <button type="button" onclick="saveSheetConfig()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-4 py-2 rounded-xl shadow transition">💾 Lưu cấu hình</button>
+            <button type="button" onclick="checkSeqStatus()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold px-4 py-2 rounded-xl border border-slate-300 transition">📡 Kiểm tra thứ tự phát mã đề</button>
+            <button type="button" onclick="resetSequenceOrder()" class="bg-amber-500 hover:bg-amber-600 text-white font-bold px-4 py-2 rounded-xl shadow transition">🔄 Đặt lại thứ tự về Mã đề 121</button>
+          </div>
+          <div id="seq-check-result" class="mt-2 text-xs font-semibold text-indigo-700"></div>
+        </div>
+
+        <div class="border-t border-slate-200 pt-3">
+          <div class="flex items-center justify-between mb-2">
+            <span class="font-bold text-slate-700 uppercase">Mã nguồn Google Apps Script mẫu:</span>
+            <button type="button" onclick="copyAppsScriptCode()" id="btn-copy-gas" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-lg transition">📋 Sao chép mã Apps Script</button>
+          </div>
+          <pre id="gas-preview" class="p-3 bg-slate-900 text-emerald-300 rounded-xl overflow-x-auto max-h-48 text-[11px] font-mono"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL ĐỔI MÃ PIN -->
+  <div id="change-pin-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white w-full max-w-sm rounded-2xl p-6 shadow-2xl border border-slate-200">
+      <h3 class="text-base font-black text-slate-800 mb-3">🔑 Đổi Mã PIN Giáo Viên</h3>
+      <input type="password" id="new-pin-input" placeholder="Nhập mã PIN mới (tối thiểu 4 ký tự)..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono mb-3">
+      <div class="flex gap-2">
+        <button type="button" onclick="closeChangePinModal()" class="w-1/2 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-600">Hủy</button>
+        <button type="button" onclick="saveNewPin()" class="w-1/2 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Lưu PIN</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PIN_STORAGE_KEY = "ktpl11_teacher_pin";
+    const AUTH_LOCAL_KEY = "ktpl11_teacher_authed";
+    const SCRIPT_URL_KEY = "ktpl11_script_url";
+    const SUBMISSIONS_KEY = "ktpl11_submissions";
+
+    let allSubmissions = [];
+    let filteredSubmissions = [];
+    let activeBankTab = "121";
+
+    const GAS_SOURCE_CODE = `var EXAM_CODES = ["121", "122", "123", "124", "125", "126", "127", "128"];
+
+function jsonOutput(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doGet(e) {
+  var params = (e && e.parameter) ? e.parameter : {};
+  var action = String(params.action || "list").trim();
+
+  if (action === "nextCode") {
+    var lock = LockService.getScriptLock();
+    lock.waitLock(10000);
+    try {
+      var props = PropertiesService.getScriptProperties();
+      var seq = parseInt(props.getProperty("KTPL11_SEQ") || "0", 10) || 0;
+      var assigned = {};
+      try { assigned = JSON.parse(props.getProperty("KTPL11_ASSIGNED") || "{}") || {}; } catch (err) {}
+      var studentKey = String(params.studentKey || "").trim();
+      var isTestUser = /trai\\s*nghiem|test|thu\\s*de/i.test(studentKey);
+
+      if (studentKey && !isTestUser && String(params.forceNew || "") !== "1" && assigned[studentKey]) {
+        return jsonOutput({ ok: true, code: assigned[studentKey].code, order: assigned[studentKey].order, reused: true });
+      }
+      seq = seq + 1;
+      var code = EXAM_CODES[(seq - 1) % EXAM_CODES.length];
+      if (studentKey && !isTestUser) {
+        var keys = Object.keys(assigned);
+        if (keys.length >= 400) delete assigned[keys[0]];
+        assigned[studentKey] = { code: code, order: seq };
+        props.setProperty("KTPL11_ASSIGNED", JSON.stringify(assigned));
+      }
+      props.setProperty("KTPL11_SEQ", String(seq));
+      return jsonOutput({ ok: true, code: code, order: seq, reused: false });
+    } finally {
+      lock.releaseLock();
+    }
+  }
+
+  if (action === "resetSeq") {
+    var rLock = LockService.getScriptLock();
+    rLock.waitLock(10000);
+    try {
+      var rProps = PropertiesService.getScriptProperties();
+      rProps.setProperty("KTPL11_SEQ", "0");
+      rProps.setProperty("KTPL11_ASSIGNED", "{}");
+      return jsonOutput({ ok: true, seq: 0, nextCode: "121" });
+    } finally {
+      rLock.releaseLock();
+    }
+  }
+
+  if (action === "status") {
+    var sProps = PropertiesService.getScriptProperties();
+    var cSeq = parseInt(sProps.getProperty("KTPL11_SEQ") || "0", 10) || 0;
+    return jsonOutput({ ok: true, seq: cSeq, nextCode: EXAM_CODES[cSeq % EXAM_CODES.length] });
+  }
+
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  var data = sheet.getDataRange().getValues();
+  var submissions = [];
+  for (var i = 1; i < data.length; i++) {
+    submissions.push({
+      timestamp: data[i][0], subCode: data[i][1], name: data[i][2], className: data[i][3],
+      maDe: String(data[i][4] || ""), lesson: data[i][5], score: data[i][6],
+      mcqScore: data[i][7], shortScore: data[i][8], correctCount: data[i][9],
+      wrongSummary: data[i][10], shortDetail: data[i][11], timeElapsed: data[i][12],
+      tabSwitchCount: data[i][13], isViolation: String(data[i][14] || "").toUpperCase() === "CÓ"
+    });
+  }
+  return jsonOutput({ submissions: submissions });
+}
+
+function doPost(e) {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(["Thời gian nộp", "Mã nộp bài", "Họ và tên học sinh", "Lớp", "Mã đề", "Bài kiểm tra", "Điểm số (/10)", "Điểm TN (/5)", "Điểm TLN (/5)", "Số câu đúng", "Câu làm sai", "Chi tiết trả lời ngắn", "Thời gian làm", "Số lần rời màn hình", "Vi phạm thi"]);
+  }
+  var data = JSON.parse(e.postData.contents);
+  sheet.appendRow([
+    data.timestamp || new Date().toLocaleString("vi-VN"), data.subCode || "", data.name || "", data.className || "",
+    data.maDe ? ("'" + String(data.maDe)) : "", data.lesson || "KTTX KTPL 11",
+    Number(data.score || 0), Number(data.mcqScore || 0), Number(data.shortScore || 0),
+    data.correctCount ? ("'" + String(data.correctCount)) : "",
+    data.wrongSummary || "", data.shortDetail || "", data.timeElapsed || "",
+    Number(data.tabSwitchCount || 0), data.isViolation ? "CÓ" : "KHÔNG"
+  ]);
+  return jsonOutput({ status: "success" });
+}`;
+
+    function getGoogleScriptUrl() {
+      try {
+        return (localStorage.getItem(SCRIPT_URL_KEY) || "").trim();
+      } catch (e) {
+        return "";
+      }
+    }
+
+    function getTeacherPin() {
+      try {
+        return localStorage.getItem(PIN_STORAGE_KEY) || "123456";
+      } catch (e) {
+        return "123456";
+      }
+    }
+
+    function togglePinVisibility() {
+      const inp = document.getElementById("input-pin");
+      if (!inp) return;
+      inp.type = inp.type === "password" ? "text" : "password";
+    }
+
+    function verifyPin() {
+      const inp = document.getElementById("input-pin");
+      const err = document.getElementById("pin-error");
+      const remember = document.getElementById("remember-auth")?.checked;
+
+      if (inp && inp.value.trim() === getTeacherPin()) {
+        if (err) err.classList.add("hidden");
+        try {
+          sessionStorage.setItem(AUTH_LOCAL_KEY, "true");
+          if (remember) localStorage.setItem(AUTH_LOCAL_KEY, "true");
+        } catch (e) {}
+        unlockDashboard();
+      } else {
+        if (err) err.classList.remove("hidden");
+      }
+    }
+
+    function unlockDashboard() {
+      document.getElementById("pin-screen").classList.add("hidden");
+      document.getElementById("dashboard-screen").classList.remove("hidden");
+      document.getElementById("header-lock-btn").classList.remove("hidden");
+      document.getElementById("header-change-pin-btn").classList.remove("hidden");
+      refreshDashboardData();
+    }
+
+    function logoutTeacher() {
+      try {
+        localStorage.removeItem(AUTH_LOCAL_KEY);
+        sessionStorage.removeItem(AUTH_LOCAL_KEY);
+      } catch (e) {}
+      location.reload();
+    }
+
+    function openChangePinModal() {
+      document.getElementById("new-pin-input").value = "";
+      document.getElementById("change-pin-modal").classList.remove("hidden");
+    }
+
+    function closeChangePinModal() {
+      document.getElementById("change-pin-modal").classList.add("hidden");
+    }
+
+    function saveNewPin() {
+      const val = (document.getElementById("new-pin-input")?.value || "").trim();
+      if (val.length < 4) {
+        alert("Mã PIN mới phải có ít nhất 4 ký tự!");
+        return;
+      }
+      localStorage.setItem(PIN_STORAGE_KEY, val);
+      closeChangePinModal();
+      alert("Đã đổi mã PIN thành công!");
+    }
+
+    function normalizeRecord(raw) {
+      let scoreNum = parseFloat(raw.score);
+      if (isNaN(scoreNum)) scoreNum = 0;
+
+      let maDe = String(raw.maDe || "").trim();
+      if (!maDe && raw.subCode) {
+        const m = String(raw.subCode).match(/M(12[1-8])/i);
+        if (m) maDe = m[1];
+      }
+
+      return {
+        ...raw,
+        name: String(raw.name || "").trim(),
+        className: String(raw.className || "").trim(),
+        maDe: maDe || "121",
+        score: scoreNum.toFixed(1),
+        mcqScore: raw.mcqScore !== undefined ? Number(raw.mcqScore) : "-",
+        shortScore: raw.shortScore !== undefined ? Number(raw.shortScore) : "-",
+        wrongSummary: String(raw.wrongSummary || ""),
+        shortDetail: String(raw.shortDetail || ""),
+        timeElapsed: String(raw.timeElapsed || "00:00"),
+        timestamp: String(raw.timestamp || ""),
+        tabSwitchCount: Number(raw.tabSwitchCount || 0),
+        isViolation: Boolean(raw.isViolation)
+      };
+    }
+
+    async function refreshDashboardData() {
+      const icon = document.getElementById("refresh-icon");
+      if (icon) icon.classList.add("animate-spin");
+
+      const scriptUrl = getGoogleScriptUrl();
+      const modeBadge = document.getElementById("cloud-mode-badge");
+      if (modeBadge) {
+        if (scriptUrl && scriptUrl.includes("script.google.com")) {
+          modeBadge.className = "text-xs font-bold bg-emerald-600 text-white px-2.5 py-0.5 rounded-full";
+          modeBadge.innerText = "🟢 Đã kết nối Google Sheets";
+        } else {
+          modeBadge.className = "text-xs font-bold bg-slate-800 text-indigo-200 px-2.5 py-0.5 rounded-full";
+          modeBadge.innerText = "💾 Lưu cục bộ trên máy (chưa gắn Google Sheet)";
+        }
+      }
+
+      let remoteSubs = [];
+      if (scriptUrl && scriptUrl.includes("script.google.com")) {
+        try {
+          const res = await fetch(`${scriptUrl}?action=list&_t=${Date.now()}`, { cache: "no-store" });
+          if (res.ok) {
+            const data = await res.json();
+            if (Array.isArray(data.submissions)) remoteSubs = data.submissions;
+          }
+        } catch (e) {
+          console.warn("Không tải được từ Google Sheet:", e);
+        }
+      }
+
+      let localSubs = [];
+      try {
+        const parsed = JSON.parse(localStorage.getItem(SUBMISSIONS_KEY) || "[]");
+        if (Array.isArray(parsed)) localSubs = parsed;
+      } catch (e) {}
+
+      const mergedMap = new Map();
+      [...remoteSubs, ...localSubs].forEach(item => {
+        const rec = normalizeRecord(item);
+        const key = rec.subCode || `${rec.name}|${rec.className}|${rec.timestamp}`;
+        mergedMap.set(key, rec);
+      });
+
+      allSubmissions = Array.from(mergedMap.values()).reverse();
+      populateClassFilter();
+      updateSequenceBadge();
+      applyFilters();
+
+      const upd = document.getElementById("last-updated-text");
+      if (upd) upd.innerText = `Cập nhật lúc ${new Date().toLocaleTimeString("vi-VN")}`;
+      if (icon) icon.classList.remove("animate-spin");
+    }
+
+    async function updateSequenceBadge() {
+      const badge = document.getElementById("seq-status-badge");
+      if (!badge) return;
+      const scriptUrl = getGoogleScriptUrl();
+      if (scriptUrl && scriptUrl.includes("script.google.com")) {
+        try {
+          const res = await fetch(`${scriptUrl}?action=status&_t=${Date.now()}`, { cache: "no-store" });
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.nextCode) {
+              badge.innerText = `Mã đề tiếp theo: ${data.nextCode} (Đã phát ${data.seq} lượt)`;
+              return;
+            }
+          }
+        } catch (e) {}
+      }
+      const localSeq = parseInt(localStorage.getItem("ktpl11_local_seq") || "0", 10) || 0;
+      const nextLocal = KTTX11_CODES[localSeq % KTTX11_CODES.length];
+      badge.innerText = `Mã đề tiếp theo (cục bộ): ${nextLocal}`;
+    }
+
+    function populateClassFilter() {
+      const sel = document.getElementById("filter-class");
+      if (!sel) return;
+      const prev = sel.value;
+      const classes = new Set();
+      if (typeof CLASS_ROSTERS !== "undefined" && CLASS_ROSTERS) {
+        Object.keys(CLASS_ROSTERS).forEach(c => classes.add(c));
+      }
+      allSubmissions.forEach(s => { if (s.className) classes.add(s.className); });
+
+      sel.innerHTML = `<option value="ALL">Tất cả các lớp (${classes.size})</option>`;
+      Array.from(classes).sort().forEach(cls => {
+        const opt = document.createElement("option");
+        opt.value = cls;
+        opt.innerText = `Lớp ${cls}`;
+        sel.appendChild(opt);
+      });
+      if (prev && (prev === "ALL" || classes.has(prev))) sel.value = prev;
+    }
+
+    function filterViolationsOnly() {
+      const st = document.getElementById("filter-status");
+      if (st) st.value = st.value === "VIOLATION" ? "ALL" : "VIOLATION";
+      applyFilters();
+    }
+
+    function filterByCode(code) {
+      const sel = document.getElementById("filter-code");
+      if (sel) sel.value = sel.value === code ? "ALL" : code;
+      applyFilters();
+    }
+
+    function resetCodeFilter() {
+      const sel = document.getElementById("filter-code");
+      if (sel) sel.value = "ALL";
+      applyFilters();
+    }
+
+    function applyFilters() {
+      const cls = document.getElementById("filter-class")?.value || "ALL";
+      const code = document.getElementById("filter-code")?.value || "ALL";
+      const status = document.getElementById("filter-status")?.value || "ALL";
+      const search = normViText(document.getElementById("filter-search")?.value || "");
+
+      filteredSubmissions = allSubmissions.filter(s => {
+        if (cls !== "ALL" && s.className !== cls) return false;
+        if (code !== "ALL" && s.maDe !== code) return false;
+        if (status === "VIOLATION" && !s.isViolation && s.tabSwitchCount === 0) return false;
+        if (search) {
+          const hay = normViText(`${s.name} ${s.className} ${s.subCode} ${s.maDe}`);
+          if (!hay.includes(search)) return false;
+        }
+        return true;
+      });
+
+      renderStats();
+      renderCodeDistribution(code);
+      renderTable();
+    }
+
+    function renderStats() {
+      const list = filteredSubmissions;
+      const total = list.length;
+      const scores = list.map(s => parseFloat(s.score) || 0);
+      const avg = total > 0 ? (scores.reduce((a, b) => a + b, 0) / total).toFixed(1) : "0.0";
+      const max = total > 0 ? Math.max(...scores).toFixed(1) : "0.0";
+      const passCount = scores.filter(sc => sc >= 5.0).length;
+      const passPct = total > 0 ? Math.round((passCount / total) * 100) : 0;
+      const violations = list.filter(s => s.isViolation || s.tabSwitchCount > 0).length;
+
+      document.getElementById("stat-total").innerText = total;
+      document.getElementById("stat-avg").innerText = avg;
+      document.getElementById("stat-max").innerText = max;
+      document.getElementById("stat-pass").innerText = `${passPct}%`;
+      document.getElementById("stat-violations").innerText = violations;
+    }
+
+    function renderCodeDistribution(activeCode) {
+      const bar = document.getElementById("code-distribution-bar");
+      if (!bar) return;
+      const counts = {};
+      KTTX11_CODES.forEach(c => { counts[c] = 0; });
+      allSubmissions.forEach(s => {
+        if (counts[s.maDe] !== undefined) counts[s.maDe] += 1;
+      });
+
+      bar.innerHTML = KTTX11_CODES.map(c => {
+        const isActive = activeCode === c;
+        return `
+          <button type="button" onclick="filterByCode('${c}')" class="p-2 rounded-xl border text-center transition ${isActive ? "bg-indigo-600 border-indigo-700 text-white shadow" : "bg-slate-50 border-slate-200 hover:border-indigo-300 text-slate-700"}">
+            <div class="text-[11px] font-bold">Mã ${c}</div>
+            <div class="text-base font-black ${isActive ? "text-amber-300" : "text-indigo-700"}">${counts[c]}</div>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById("submissions-tbody");
+      const emptyEl = document.getElementById("empty-state");
+      if (!tbody || !emptyEl) return;
+
+      if (filteredSubmissions.length === 0) {
+        tbody.innerHTML = "";
+        emptyEl.classList.remove("hidden");
+        return;
+      }
+
+      emptyEl.classList.add("hidden");
+      tbody.innerHTML = filteredSubmissions.map((s, idx) => {
+        const sc = parseFloat(s.score) || 0;
+        const scoreCls = sc >= 8 ? "text-emerald-700 bg-emerald-50 border-emerald-200" : (sc >= 5 ? "text-indigo-700 bg-indigo-50 border-indigo-200" : "text-rose-700 bg-rose-50 border-rose-200");
+        const violationBadge = s.isViolation
+          ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold text-[11px]">🚫 Thu sớm (${s.tabSwitchCount} lần)</span>`
+          : (s.tabSwitchCount > 0
+            ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[11px]">⚠️ Rời ${s.tabSwitchCount} lần</span>`
+            : `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[11px]">✅ Tốt</span>`);
+
+        return `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="py-2.5 px-3 text-center font-mono text-slate-500">${idx + 1}</td>
+            <td class="py-2.5 px-3 font-bold text-slate-800">${escapeHtml(s.name)}</td>
+            <td class="py-2.5 px-2 text-center font-semibold text-slate-700">${escapeHtml(s.className)}</td>
+            <td class="py-2.5 px-2 text-center"><span class="px-2 py-0.5 rounded-lg bg-indigo-100 text-indigo-800 font-mono font-bold">${escapeHtml(s.maDe)}</span></td>
+            <td class="py-2.5 px-2 text-center"><span class="px-2.5 py-0.5 rounded-lg border font-mono font-black ${scoreCls}">${s.score}</span></td>
+            <td class="py-2.5 px-2 text-center font-mono text-slate-600">${s.mcqScore} / ${s.shortScore}</td>
+            <td class="py-2.5 px-3 text-slate-600 max-w-[200px] truncate" title="${escapeHtml(s.wrongSummary)}">${escapeHtml(s.wrongSummary || "-")}</td>
+            <td class="py-2.5 px-2 text-center font-mono text-slate-600">${escapeHtml(s.timeElapsed)}</td>
+            <td class="py-2.5 px-2 text-center">${violationBadge}</td>
+            <td class="py-2.5 px-3 text-right font-mono text-[11px] text-slate-500">${escapeHtml(s.timestamp)}</td>
+            <td class="py-2.5 px-2 text-center">
+              <button type="button" onclick="openDetailModal(${idx})" class="bg-slate-100 hover:bg-indigo-100 text-indigo-700 font-bold px-2.5 py-1 rounded-lg transition">🔍 Xem</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function openDetailModal(idx) {
+      const s = filteredSubmissions[idx];
+      if (!s) return;
+
+      document.getElementById("detail-title").innerText = `${s.name} • Lớp ${s.className} • Mã đề ${s.maDe}`;
+      const body = document.getElementById("detail-body");
+
+      let shortRowsHtml = "";
+      if (Array.isArray(s.shortAnswers) && s.shortAnswers.length > 0) {
+        const bank = KTTX11_BANKS[s.maDe] || [];
+        shortRowsHtml = s.shortAnswers.map(sa => {
+          const qObj = bank.find(q => q.qNum === sa.qNum);
+          return `
+            <tr class="border-b border-slate-100">
+              <td class="py-2 px-2 font-bold text-slate-700">Câu ${sa.qNum}</td>
+              <td class="py-2 px-2 text-slate-600">${escapeHtml(qObj ? qObj.q : "")}</td>
+              <td class="py-2 px-2 font-semibold ${sa.isCorrect ? "text-emerald-700" : "text-rose-700"}">${escapeHtml(sa.studentAnswer || "(Trống)")}</td>
+              <td class="py-2 px-2 font-bold text-indigo-800">${escapeHtml(sa.expectedDisplay)}</td>
+              <td class="py-2 px-2 text-center">${sa.isCorrect ? "✅" : "❌"}</td>
+            </tr>
+          `;
+        }).join("");
+      } else if (s.shortDetail) {
+        shortRowsHtml = `<tr><td colspan="5" class="py-3 px-2 font-mono text-slate-700">${escapeHtml(s.shortDetail)}</td></tr>`;
+      } else {
+        shortRowsHtml = `<tr><td colspan="5" class="py-3 px-2 text-slate-400 text-center">Không có dữ liệu chi tiết câu trả lời ngắn.</td></tr>`;
+      }
+
+      body.innerHTML = `
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-center">
+            <div class="text-[11px] text-indigo-600 font-bold uppercase">Tổng điểm</div>
+            <div class="text-2xl font-black text-indigo-800 font-mono">${s.score}/10</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-center">
+            <div class="text-[11px] text-slate-500 font-bold uppercase">TN / TLN</div>
+            <div class="text-lg font-black text-slate-800 font-mono">${s.mcqScore}đ / ${s.shortScore}đ</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-center">
+            <div class="text-[11px] text-slate-500 font-bold uppercase">Thời gian</div>
+            <div class="text-lg font-black text-slate-800 font-mono">${escapeHtml(s.timeElapsed)}</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-center">
+            <div class="text-[11px] text-slate-500 font-bold uppercase">Rời màn hình</div>
+            <div class="text-lg font-black ${s.tabSwitchCount > 0 ? "text-rose-600" : "text-emerald-600"} font-mono">${s.tabSwitchCount} lần</div>
+          </div>
+        </div>
+
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+          <div><b>Mã nộp bài:</b> <span class="font-mono">${escapeHtml(s.subCode)}</span></div>
+          <div><b>Tóm tắt câu sai:</b> <span class="text-rose-700 font-bold">${escapeHtml(s.wrongSummary || "Không có")}</span></div>
+        </div>
+
+        <div>
+          <div class="font-black text-slate-800 mb-2 uppercase">Chi tiết Phần II (Trả lời ngắn - Câu 6 đến 10)</div>
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="bg-slate-100 text-slate-600 font-bold">
+                <tr>
+                  <th class="py-2 px-2">Câu</th>
+                  <th class="py-2 px-2">Nội dung câu hỏi</th>
+                  <th class="py-2 px-2">HS trả lời</th>
+                  <th class="py-2 px-2">Đáp án chuẩn</th>
+                  <th class="py-2 px-2 text-center">KQ</th>
+                </tr>
+              </thead>
+              <tbody>${shortRowsHtml}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("detail-modal").classList.remove("hidden");
+    }
+
+    function closeDetailModal() {
+      document.getElementById("detail-modal").classList.add("hidden");
+    }
+
+    function openBanksModal() {
+      renderBankTabs();
+      renderBankContent(activeBankTab);
+      document.getElementById("banks-modal").classList.remove("hidden");
+    }
+
+    function closeBanksModal() {
+      document.getElementById("banks-modal").classList.add("hidden");
+    }
+
+    function renderBankTabs() {
+      const tabs = document.getElementById("banks-tabs");
+      if (!tabs) return;
+      tabs.innerHTML = KTTX11_CODES.map(code => {
+        const active = code === activeBankTab;
+        return `<button type="button" onclick="selectBankTab('${code}')" class="px-3.5 py-1.5 rounded-xl font-bold text-xs transition ${active ? "bg-indigo-600 text-white shadow" : "bg-white border border-slate-300 text-slate-700 hover:bg-slate-100"}">Mã đề ${code}</button>`;
+      }).join("");
+    }
+
+    function selectBankTab(code) {
+      activeBankTab = code;
+      renderBankTabs();
+      renderBankContent(code);
+    }
+
+    function renderBankContent(code) {
+      const box = document.getElementById("banks-content");
+      if (!box) return;
+      const bank = KTTX11_BANKS[code] || [];
+      const letters = ["A", "B", "C", "D"];
+
+      box.innerHTML = bank.map(q => {
+        if (q.type === "short") {
+          return `
+            <div class="p-3.5 rounded-2xl border border-amber-200 bg-amber-50/40 space-y-1.5">
+              <div class="font-bold text-slate-800"><span class="text-amber-700">Câu ${q.qNum} (Trả lời ngắn):</span> ${escapeHtml(q.q)}</div>
+              <div class="text-emerald-800 font-bold">✅ Đáp án chuẩn: ${escapeHtml(q.display)}</div>
+              <div class="text-slate-600">💡 ${escapeHtml(q.exp)}</div>
+            </div>
+          `;
+        }
+        return `
+          <div class="p-3.5 rounded-2xl border border-slate-200 bg-white space-y-2">
+            <div class="font-bold text-slate-800"><span class="text-indigo-700">Câu ${q.qNum} (Trắc nghiệm):</span> ${escapeHtml(q.q)}</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+              ${q.options.map((opt, i) => `
+                <div class="p-2 rounded-xl border ${i === q.answer ? "bg-emerald-50 border-emerald-400 text-emerald-900 font-bold" : "bg-slate-50 border-slate-200 text-slate-700"}">
+                  <b>${letters[i]}.</b> ${escapeHtml(opt)} ${i === q.answer ? "✅" : ""}
+                </div>
+              `).join("")}
+            </div>
+            <div class="text-slate-600">💡 ${escapeHtml(q.exp)}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function openSheetConfigModal() {
+      document.getElementById("input-script-url").value = getGoogleScriptUrl();
+      document.getElementById("gas-preview").innerText = GAS_SOURCE_CODE;
+      document.getElementById("seq-check-result").innerText = "";
+      document.getElementById("sheet-modal").classList.remove("hidden");
+    }
+
+    function closeSheetConfigModal() {
+      document.getElementById("sheet-modal").classList.add("hidden");
+    }
+
+    function saveSheetConfig() {
+      const url = (document.getElementById("input-script-url")?.value || "").trim();
+      localStorage.setItem(SCRIPT_URL_KEY, url);
+      alert(url ? "Đã lưu URL Google Apps Script cho KTPL 11!" : "Đã xóa URL Google Apps Script (dùng chế độ cục bộ).");
+      refreshDashboardData();
+    }
+
+    async function checkSeqStatus() {
+      const out = document.getElementById("seq-check-result");
+      const url = (document.getElementById("input-script-url")?.value || "").trim() || getGoogleScriptUrl();
+      if (!url) {
+        const localSeq = parseInt(localStorage.getItem("ktpl11_local_seq") || "0", 10) || 0;
+        out.innerText = `Chế độ cục bộ: đã phát ${localSeq} lượt • Mã đề tiếp theo là ${KTTX11_CODES[localSeq % KTTX11_CODES.length]}.`;
+        return;
+      }
+      out.innerText = "⏳ Đang kiểm tra kết nối Google Sheets...";
+      try {
+        const res = await fetch(`${url}?action=status&_t=${Date.now()}`, { cache: "no-store" });
+        const data = await res.json();
+        out.innerText = `✅ Kết nối thành công! Đã phát ${data.seq} lượt • Mã đề tiếp theo: ${data.nextCode}.`;
+      } catch (e) {
+        out.innerText = "❌ Không kết nối được tới URL Apps Script. Cô kiểm tra lại quyền triển khai (Anyone)!";
+      }
+    }
+
+    async function resetSequenceOrder() {
+      if (!confirm("Đặt lại thứ tự phát mã đề về 121 cho lượt học sinh tiếp theo?")) return;
+      localStorage.setItem("ktpl11_local_seq", "0");
+      localStorage.removeItem("ktpl11_local_assigned");
+      const url = (document.getElementById("input-script-url")?.value || "").trim() || getGoogleScriptUrl();
+      const out = document.getElementById("seq-check-result");
+
+      if (url && url.includes("script.google.com")) {
+        try {
+          const res = await fetch(`${url}?action=resetSeq&_t=${Date.now()}`, { cache: "no-store" });
+          const data = await res.json();
+          if (data && data.ok) {
+            out.innerText = "✅ Đã đặt lại cả Google Sheets và thiết bị về Mã đề 121!";
+            updateSequenceBadge();
+            return;
+          }
+        } catch (e) {}
+      }
+      out.innerText = "✅ Đã đặt lại bộ đếm cục bộ về Mã đề 121!";
+      updateSequenceBadge();
+    }
+
+    function copyAppsScriptCode() {
+      navigator.clipboard.writeText(GAS_SOURCE_CODE).then(() => {
+        const btn = document.getElementById("btn-copy-gas");
+        if (btn) {
+          btn.innerText = "✅ Đã sao chép!";
+          setTimeout(() => { btn.innerText = "📋 Sao chép mã Apps Script"; }, 2500);
+        }
+      });
+    }
+
+    function csvCell(val) {
+      const s = String(val ?? "").replace(/"/g, '""');
+      return `"${s}"`;
+    }
+
+    function exportToExcel() {
+      if (filteredSubmissions.length === 0) {
+        alert("Chưa có dữ liệu bài nộp để xuất Excel!");
+        return;
+      }
+
+      const headers = [
+        "STT", "Họ và tên", "Lớp", "Mã đề", "Điểm (/10)",
+        "Điểm TN (/5)", "Điểm TLN (/5)", "Số câu đúng",
+        "Câu làm sai", "Chi tiết trả lời ngắn", "Thời gian làm",
+        "Rời màn hình", "Vi phạm", "Mã nộp bài", "Ngày giờ nộp"
+      ];
+
+      const rows = filteredSubmissions.map((s, idx) => [
+        idx + 1,
+        s.name,
+        s.className,
+        s.maDe,
+        s.score,
+        s.mcqScore,
+        s.shortScore,
+        s.correctCount,
+        s.wrongSummary,
+        s.shortDetail,
+        s.timeElapsed,
+        s.tabSwitchCount,
+        s.isViolation ? "CÓ" : "KHÔNG",
+        s.subCode,
+        s.timestamp
+      ].map(csvCell).join(","));
+
+      const csv = "\uFEFF" + [headers.map(csvCell).join(","), ...rows].join("\r\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = `Bang_Diem_KTTX_KTPL11_${new Date().toISOString().slice(0, 10)}.csv`;
+      link.click();
+    }
+
+    function clearLocalSubmissions() {
+      if (!confirm("Xóa toàn bộ bài nộp lưu trên trình duyệt máy này? (Dữ liệu đã gửi lên Google Sheets không bị mất)")) return;
+      localStorage.removeItem(SUBMISSIONS_KEY);
+      refreshDashboardData();
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      const isAuthed = (localStorage.getItem(AUTH_LOCAL_KEY) === "true" || sessionStorage.getItem(AUTH_LOCAL_KEY) === "true");
+      if (isAuthed) {
+        unlockDashboard();
+      }
+    });
+  </script>
+</body>
+</html>
