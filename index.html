@@ -84,23 +84,13 @@
 
       <div class="space-y-4 max-w-sm mx-auto text-left">
         <div>
-          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">1. Lớp của em *</label>
-          <!-- Giao diện khi có danh sách lớp -->
-          <div id="class-roster-wrap" class="hidden">
-            <select id="student-class-select" onchange="onClassSelectChange()" class="w-full px-4 py-3 rounded-xl border-2 border-indigo-200 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm bg-white font-semibold text-slate-800 transition">
-              <option value="">-- Bấm vào đây để chọn lớp --</option>
-            </select>
-            <input type="text" id="student-class-other" placeholder="Nhập tên lớp của em (VD: 11A1)..." class="hidden mt-2 w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm bg-white font-semibold">
-          </div>
-          <!-- Giao diện nhập lớp tự do khi chưa nạp danh sách lớp -->
-          <div id="class-free-wrap">
-            <input type="text" id="student-class-input" list="grade11-classes" placeholder="Nhập lớp của em (VD: 11A1, 11A2)..." class="w-full px-4 py-3 rounded-xl border-2 border-indigo-200 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm bg-white font-semibold text-slate-800 transition">
-            <datalist id="grade11-classes">
-              <option value="11A1"><option value="11A2"><option value="11A3"><option value="11A4">
-              <option value="11A5"><option value="11A6"><option value="11A7"><option value="11A8">
-              <option value="11A9"><option value="11A10"><option value="11A11"><option value="11A12">
-            </datalist>
-          </div>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">1. Chọn Lớp của em *</label>
+          <select id="student-class-select" onchange="onClassSelectChange()" class="w-full px-4 py-3 rounded-xl border-2 border-indigo-200 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm bg-white font-semibold text-slate-800 transition">
+            <option value="">-- Bấm vào đây để chọn lớp --</option>
+            <option value="11B1">Lớp 11B1</option>
+            <option value="11B2">Lớp 11B2</option>
+            <option value="11B3">Lớp 11B3</option>
+          </select>
         </div>
 
         <div>
@@ -114,7 +104,7 @@
             <option value="">-- Vui lòng chọn lớp ở trên trước --</option>
           </select>
           <input type="text" id="student-name-custom" placeholder="Nhập đầy đủ Họ và tên của em..." class="w-full px-4 py-3 rounded-xl border-2 border-indigo-200 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm bg-white font-semibold text-slate-800 transition">
-          <div id="class-hint" class="text-[11px] text-slate-500 mt-1.5 leading-snug">💡 Em nhập đúng Lớp và Họ tên trước khi bấm Bắt đầu để nhận mã đề.</div>
+          <div id="class-hint" class="text-[11px] text-slate-500 mt-1.5 leading-snug">💡 Em chọn đúng lớp (11B1, 11B2 hoặc 11B3) và nhập đầy đủ Họ tên trước khi bấm Bắt đầu.</div>
         </div>
 
         <div class="flex items-center gap-2 pt-1 text-xs text-slate-600">
@@ -378,42 +368,23 @@
     }
 
     function initRosterUI() {
-      const rosterKeys = (typeof CLASS_ROSTERS !== "undefined" && CLASS_ROSTERS) ? Object.keys(CLASS_ROSTERS) : [];
-      hasClassRoster = rosterKeys.length > 0;
-
-      const classRosterWrap = document.getElementById("class-roster-wrap");
-      const classFreeWrap = document.getElementById("class-free-wrap");
       const classSelect = document.getElementById("student-class-select");
       const nameSelect = document.getElementById("student-name-select");
       const nameCustom = document.getElementById("student-name-custom");
       const toggleBtn = document.getElementById("btn-toggle-custom-name");
 
-      if (hasClassRoster && classSelect) {
-        classRosterWrap.classList.remove("hidden");
-        classFreeWrap.classList.add("hidden");
-        rosterKeys.forEach(cls => {
-          const opt = document.createElement("option");
-          opt.value = cls;
-          opt.innerText = `Lớp ${cls} (${CLASS_ROSTERS[cls].length} học sinh)`;
-          classSelect.appendChild(opt);
+      if (classSelect && typeof CLASS_ROSTERS !== "undefined" && CLASS_ROSTERS) {
+        Array.from(classSelect.options).forEach(opt => {
+          if (opt.value && Array.isArray(CLASS_ROSTERS[opt.value]) && CLASS_ROSTERS[opt.value].length > 0) {
+            opt.innerText = `Lớp ${opt.value} (${CLASS_ROSTERS[opt.value].length} học sinh)`;
+          }
         });
-        const otherOpt = document.createElement("option");
-        otherOpt.value = "Khác";
-        otherOpt.innerText = "Lớp khác...";
-        classSelect.appendChild(otherOpt);
-
-        isManualNameMode = false;
-        nameSelect.classList.remove("hidden");
-        nameCustom.classList.add("hidden");
-        toggleBtn.classList.remove("hidden");
-      } else {
-        classRosterWrap.classList.add("hidden");
-        classFreeWrap.classList.remove("hidden");
-        isManualNameMode = true;
-        nameSelect.classList.add("hidden");
-        nameCustom.classList.remove("hidden");
-        toggleBtn.classList.add("hidden");
       }
+
+      isManualNameMode = true;
+      if (nameSelect) nameSelect.classList.add("hidden");
+      if (nameCustom) nameCustom.classList.remove("hidden");
+      if (toggleBtn) toggleBtn.classList.add("hidden");
     }
 
     function toggleCustomName(forceState) {
@@ -443,27 +414,14 @@
 
     function onClassSelectChange() {
       const classSelect = document.getElementById("student-class-select");
-      const classOther = document.getElementById("student-class-other");
       const nameSelect = document.getElementById("student-name-select");
-      const nameCustom = document.getElementById("student-name-custom");
+      const toggleBtn = document.getElementById("btn-toggle-custom-name");
       const hint = document.getElementById("class-hint");
-      const val = classSelect.value;
+      const val = classSelect ? classSelect.value : "";
 
-      nameSelect.innerHTML = "";
-      nameCustom.value = "";
+      if (nameSelect) nameSelect.innerHTML = "";
 
-      if (val === "Khác") {
-        classOther.classList.remove("hidden");
-        classOther.focus();
-        toggleCustomName(true);
-        if (hint) hint.innerHTML = "💡 Em nhập tên lớp của mình và tự gõ đầy đủ họ và tên bên dưới.";
-        return;
-      }
-
-      classOther.classList.add("hidden");
-      toggleCustomName(false);
-
-      if (val && typeof CLASS_ROSTERS !== "undefined" && CLASS_ROSTERS[val]) {
+      if (val && typeof CLASS_ROSTERS !== "undefined" && Array.isArray(CLASS_ROSTERS[val]) && CLASS_ROSTERS[val].length > 0) {
         const defaultOpt = document.createElement("option");
         defaultOpt.value = "";
         defaultOpt.innerText = `-- Bấm vào đây để chọn tên (${CLASS_ROSTERS[val].length} học sinh) --`;
@@ -481,26 +439,19 @@
         customOpt.innerText = "✍️ Tự gõ tên khác...";
         nameSelect.appendChild(customOpt);
 
+        if (toggleBtn) toggleBtn.classList.remove("hidden");
+        toggleCustomName(false);
         if (hint) hint.innerHTML = `✅ Đã nạp danh sách <b>${CLASS_ROSTERS[val].length}</b> học sinh lớp <b>${val}</b>.`;
       } else {
-        const defaultOpt = document.createElement("option");
-        defaultOpt.value = "";
-        defaultOpt.innerText = "-- Vui lòng chọn lớp ở trên trước --";
-        nameSelect.appendChild(defaultOpt);
+        if (toggleBtn) toggleBtn.classList.add("hidden");
+        toggleCustomName(true);
+        if (hint) hint.innerHTML = "💡 Em chọn đúng lớp (11B1, 11B2 hoặc 11B3) và nhập đầy đủ Họ tên trước khi bấm Bắt đầu.";
       }
     }
 
     function getStudentInputs() {
-      let sClass = "";
-      if (hasClassRoster) {
-        const cs = document.getElementById("student-class-select");
-        sClass = cs ? cs.value.trim() : "";
-        if (sClass === "Khác") {
-          sClass = (document.getElementById("student-class-other")?.value || "").trim();
-        }
-      } else {
-        sClass = (document.getElementById("student-class-input")?.value || "").trim();
-      }
+      const cs = document.getElementById("student-class-select");
+      const sClass = cs ? cs.value.trim() : "";
 
       let name = "";
       const ns = document.getElementById("student-name-select");

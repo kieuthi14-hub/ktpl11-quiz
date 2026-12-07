@@ -587,20 +587,16 @@ function doPost(e) {
       const sel = document.getElementById("filter-class");
       if (!sel) return;
       const prev = sel.value;
-      const classes = new Set();
-      if (typeof CLASS_ROSTERS !== "undefined" && CLASS_ROSTERS) {
-        Object.keys(CLASS_ROSTERS).forEach(c => classes.add(c));
-      }
-      allSubmissions.forEach(s => { if (s.className) classes.add(s.className); });
+      const classes = ["11B1", "11B2", "11B3"];
 
-      sel.innerHTML = `<option value="ALL">Tất cả các lớp (${classes.size})</option>`;
-      Array.from(classes).sort().forEach(cls => {
+      sel.innerHTML = `<option value="ALL">Tất cả 3 lớp</option>`;
+      classes.forEach(cls => {
         const opt = document.createElement("option");
         opt.value = cls;
         opt.innerText = `Lớp ${cls}`;
         sel.appendChild(opt);
       });
-      if (prev && (prev === "ALL" || classes.has(prev))) sel.value = prev;
+      if (prev && (prev === "ALL" || classes.includes(prev))) sel.value = prev;
     }
 
     function filterViolationsOnly() {
