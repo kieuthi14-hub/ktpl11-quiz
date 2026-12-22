@@ -6,7 +6,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <title>Quản Lý Điểm &amp; 8 Mã Đề KTTX - KTPL 11</title>
+  <title>Quản Lý Điểm • KTPL 11 &amp; Hóa Học 10</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts -->
@@ -15,6 +15,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700;800&family=Fira+Code:wght@500;600&display=swap" rel="stylesheet">
   <script src="rosters.js"></script>
   <script src="questions_kttx.js"></script>
+  <script src="questions_hoa10.js"></script>
   <style>
     body { font-family: 'Lexend', sans-serif; }
     .font-mono { font-family: 'Fira Code', monospace; }
@@ -29,6 +30,20 @@
     .custom-scrollbar::-webkit-scrollbar-thumb {
       background: #cbd5e1;
       border-radius: 4px;
+    }
+    .chem-formula sup {
+      font-size: 0.74em;
+      line-height: 0;
+      position: relative;
+      vertical-align: baseline;
+      top: -0.45em;
+    }
+    .chem-formula sub {
+      font-size: 0.74em;
+      line-height: 0;
+      position: relative;
+      vertical-align: baseline;
+      bottom: -0.25em;
     }
   </style>
 </head>
@@ -96,17 +111,17 @@
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
             <div class="flex flex-wrap items-center gap-2">
-              <span class="text-xs font-bold bg-indigo-600 text-white px-2.5 py-0.5 rounded-full uppercase tracking-wider">GDKT&amp;PL 11 • KTTX</span>
+              <span id="active-subject-badge" class="text-xs font-bold bg-indigo-600 text-white px-2.5 py-0.5 rounded-full uppercase tracking-wider">GDKT&amp;PL 11 • KTTX</span>
               <span id="seq-status-badge" class="text-xs font-extrabold bg-amber-400 text-slate-950 px-2.5 py-0.5 rounded-full">Mã đề tiếp theo: 121</span>
               <span id="cloud-mode-badge" class="text-xs font-bold bg-slate-800 text-indigo-200 px-2.5 py-0.5 rounded-full">Chế độ cục bộ (chưa gắn Google Sheet)</span>
             </div>
-            <h2 class="text-lg md:text-xl font-black mt-1.5">Sổ Điểm Kiểm Tra Thường Xuyên • 8 Mã Đề (121 – 128)</h2>
-            <p class="text-xs text-indigo-200 mt-0.5">Hệ thống tự động phát mã đề tuần tự 121 → 128 cho học sinh vào trước/sau và ẩn hoàn toàn đáp án sau khi nộp bài.</p>
+            <h2 id="dashboard-heading" class="text-lg md:text-xl font-black mt-1.5">Sổ Điểm Kiểm Tra Thường Xuyên • 8 Mã Đề (121 – 128)</h2>
+            <p id="dashboard-subheading" class="text-xs text-indigo-200 mt-0.5">Hệ thống tự động phát mã đề tuần tự 121 → 128 cho học sinh vào trước/sau và ẩn hoàn toàn đáp án sau khi nộp bài.</p>
           </div>
 
           <div class="flex flex-wrap items-center gap-2 shrink-0">
-            <button type="button" onclick="openBanksModal()" class="bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black px-3.5 py-2 rounded-xl shadow transition flex items-center gap-1.5">
-              <span>📚</span> <span>Xem 8 Mã Đề &amp; Đáp Án</span>
+            <button type="button" id="btn-view-answers" onclick="openActiveAnswerModal()" class="bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black px-3.5 py-2 rounded-xl shadow transition flex items-center gap-1.5">
+              <span>📚</span> <span id="btn-view-answers-label">Xem 8 Mã Đề &amp; Đáp Án</span>
             </button>
             <button type="button" onclick="openSheetConfigModal()" class="bg-indigo-700 hover:bg-indigo-600 text-white text-xs font-bold px-3.5 py-2 rounded-xl border border-indigo-500 shadow transition flex items-center gap-1.5">
               <span>⚙️</span> <span>Cài đặt Google Sheets &amp; Mã Đề</span>
@@ -114,6 +129,26 @@
             <button type="button" onclick="refreshDashboardData()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow transition flex items-center gap-1.5">
               <span id="refresh-icon">🔄</span> <span>Làm mới</span>
             </button>
+          </div>
+        </div>
+
+        <!-- Thanh chuyển đổi môn học dùng chung Google Sheet -->
+        <div class="mt-4 pt-3.5 border-t border-indigo-700/70 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="tab-subject-ktpl11" onclick="switchSubject('KTPL11')" class="px-3.5 py-2 rounded-xl text-xs font-black transition flex items-center gap-2 bg-white text-indigo-900 shadow">
+              <span>📘</span> <span>KTPL 11 (11B1–11B3)</span>
+              <span id="badge-count-ktpl11" class="bg-indigo-100 text-indigo-800 px-1.5 py-0.5 rounded-full text-[10px] font-black">0</span>
+            </button>
+            <button type="button" id="tab-subject-hoa10" onclick="switchSubject('HOAHOC10')" class="px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 bg-indigo-950/60 hover:bg-indigo-800 text-indigo-100 border border-indigo-600/60">
+              <span>🧪</span> <span>Hóa học 10 (10C7)</span>
+              <span id="badge-count-hoa10" class="bg-emerald-500/30 text-emerald-200 px-1.5 py-0.5 rounded-full text-[10px] font-black">0</span>
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 text-xs text-indigo-100">
+            <span>🔗 Link gửi HS:</span>
+            <code id="student-link-code" class="bg-indigo-950 text-emerald-300 font-mono text-[11px] px-2.5 py-1 rounded-lg">https://kieuthi14-hub.github.io/ktpl11-quiz/</code>
+            <button type="button" onclick="copyActiveStudentLink(this)" class="bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg transition">📋 Sao chép</button>
           </div>
         </div>
       </div>
@@ -143,7 +178,7 @@
       </div>
 
       <!-- Thống kê phân bổ 8 mã đề -->
-      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+      <div id="code-distribution-card" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
         <div class="flex items-center justify-between flex-wrap gap-2 mb-2.5">
           <span class="text-xs font-extrabold text-slate-700 uppercase tracking-wider">🔑 Phân bổ bài nộp theo 8 mã đề (bấm vào mã để lọc nhanh)</span>
           <button type="button" onclick="resetCodeFilter()" class="text-[11px] font-semibold text-indigo-600 hover:underline">Hiện tất cả mã đề</button>
@@ -241,6 +276,20 @@
     </div>
   </div>
 
+  <!-- MODAL XEM ĐÁP ÁN HÓA HỌC 10 -->
+  <div id="hoa10-answers-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-3 hidden">
+    <div class="bg-white w-full max-w-3xl max-h-[92vh] rounded-3xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
+      <div class="bg-emerald-800 text-white p-4 flex items-center justify-between">
+        <div>
+          <div class="text-[11px] uppercase tracking-wider text-emerald-200 font-bold">Dành cho Giáo viên • Lớp 10C7</div>
+          <h3 class="text-base font-black mt-0.5">🧪 Đáp Án &amp; Lời Giải Chi Tiết (10 Câu Hóa Học 10)</h3>
+        </div>
+        <button type="button" onclick="closeHoa10AnswersModal()" class="text-white/80 hover:text-white text-2xl font-bold px-2">✕</button>
+      </div>
+      <div id="hoa10-answers-content" class="p-5 overflow-y-auto custom-scrollbar space-y-3 text-xs"></div>
+    </div>
+  </div>
+
   <!-- MODAL XEM 8 MÃ ĐỀ & ĐÁP ÁN -->
   <div id="banks-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-3 hidden">
     <div class="bg-white w-full max-w-4xl max-h-[92vh] rounded-3xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
@@ -314,6 +363,102 @@
     let allSubmissions = [];
     let filteredSubmissions = [];
     let activeBankTab = "121";
+    let activeSubject = "KTPL11";
+
+    function isHoa10Record(s) {
+      if (!s) return false;
+      const code = String(s.subCode || "").toUpperCase();
+      const maDe = String(s.maDe || "").toUpperCase();
+      const lesson = String(s.lesson || "");
+      const cls = String(s.className || "").replace(/^lớp\s+/i, "").trim().toUpperCase();
+      return (
+        code.includes("-HH10-") ||
+        maDe === "HH10" ||
+        String(s.subject || "").toUpperCase() === "HOAHOC10" ||
+        /h[oó]a\s*h[oọ]c\s*10/i.test(lesson) ||
+        cls === "10C7"
+      );
+    }
+
+    function openActiveAnswerModal() {
+      if (activeSubject === "HOAHOC10") {
+        openHoa10AnswersModal();
+      } else {
+        openBanksModal();
+      }
+    }
+
+    function openHoa10AnswersModal() {
+      const box = document.getElementById("hoa10-answers-content");
+      const letters = ["A", "B", "C", "D"];
+      box.innerHTML = (typeof HOAHOC10_QUESTIONS !== "undefined" ? HOAHOC10_QUESTIONS : []).map(q => `
+        <div class="p-3.5 rounded-2xl border border-slate-200 bg-white space-y-2">
+          <div class="font-bold text-slate-800 leading-snug chem-formula"><span class="text-emerald-700">Câu ${q.qNum}:</span> ${q.q}</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+            ${q.options.map((opt, idx) => `
+              <div class="p-2 rounded-xl border flex items-center gap-1.5 ${idx === q.answer ? "bg-emerald-50 border-emerald-400 text-emerald-950 font-bold" : "bg-slate-50 border-slate-200 text-slate-700"}">
+                <b class="shrink-0">${letters[idx]}.</b> <span class="chem-formula leading-relaxed flex-grow">${opt}</span> ${idx === q.answer ? "<span class='shrink-0'>✅</span>" : ""}
+              </div>
+            `).join("")}
+          </div>
+          <div class="text-slate-600 leading-relaxed chem-formula"><b>💡 Giải thích:</b> ${q.exp}</div>
+        </div>
+      `).join("");
+      document.getElementById("hoa10-answers-modal").classList.remove("hidden");
+    }
+
+    function closeHoa10AnswersModal() {
+      document.getElementById("hoa10-answers-modal").classList.add("hidden");
+    }
+
+    function copyActiveStudentLink(btn) {
+      const url = document.getElementById("student-link-code")?.innerText || "";
+      if (!url) return;
+      navigator.clipboard.writeText(url).then(() => {
+        const old = btn.innerText;
+        btn.innerText = "✅ Đã chép!";
+        setTimeout(() => { btn.innerText = old; }, 2000);
+      });
+    }
+
+    function switchSubject(subj) {
+      activeSubject = subj === "HOAHOC10" ? "HOAHOC10" : "KTPL11";
+      const isHoa = activeSubject === "HOAHOC10";
+
+      const tabK = document.getElementById("tab-subject-ktpl11");
+      const tabH = document.getElementById("tab-subject-hoa10");
+      if (tabK && tabH) {
+        tabK.className = isHoa
+          ? "px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 bg-indigo-950/60 hover:bg-indigo-800 text-indigo-100 border border-indigo-600/60"
+          : "px-3.5 py-2 rounded-xl text-xs font-black transition flex items-center gap-2 bg-white text-indigo-900 shadow";
+        tabH.className = isHoa
+          ? "px-3.5 py-2 rounded-xl text-xs font-black transition flex items-center gap-2 bg-emerald-400 text-slate-950 shadow"
+          : "px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 bg-indigo-950/60 hover:bg-indigo-800 text-indigo-100 border border-indigo-600/60";
+      }
+
+      document.getElementById("active-subject-badge").innerText = isHoa ? "HÓA HỌC 10 • LỚP 10C7" : "GDKT&PL 11 • KTTX";
+      document.getElementById("dashboard-heading").innerText = isHoa
+        ? "Sổ Điểm Kiểm Tra Hóa Học 10 • Lớp 10C7 (10 câu, 10 phút)"
+        : "Sổ Điểm Kiểm Tra Thường Xuyên • 8 Mã Đề (121 – 128)";
+      document.getElementById("dashboard-subheading").innerText = isHoa
+        ? "Dùng chung Google Sheet với KTPL 11 — cô không cần tạo thêm bảng tính hay Apps Script mới."
+        : "Hệ thống tự động phát mã đề tuần tự 121 → 128 cho học sinh vào trước/sau và ẩn hoàn toàn đáp án sau khi nộp bài.";
+      document.getElementById("btn-view-answers-label").innerText = isHoa ? "Xem Đáp Án Hóa 10" : "Xem 8 Mã Đề & Đáp Án";
+      document.getElementById("student-link-code").innerText = isHoa
+        ? "https://kieuthi14-hub.github.io/ktpl11-quiz/hoa10.html"
+        : "https://kieuthi14-hub.github.io/ktpl11-quiz/";
+
+      document.getElementById("code-distribution-card")?.classList.toggle("hidden", isHoa);
+      document.getElementById("filter-code")?.classList.toggle("hidden", isHoa);
+      document.getElementById("seq-status-badge")?.classList.toggle("hidden", isHoa);
+      if (isHoa) {
+        const fc = document.getElementById("filter-code");
+        if (fc) fc.value = "ALL";
+      }
+
+      populateClassFilter();
+      applyFilters();
+    }
 
     const GAS_SOURCE_CODE = `var EXAM_CODES = ["121", "122", "123", "124", "125", "126", "127", "128"];
 
@@ -487,8 +632,13 @@ function doPost(e) {
       let scoreNum = parseFloat(raw.score);
       if (isNaN(scoreNum)) scoreNum = 0;
 
+      const cleanClass = String(raw.className || "").replace(/^lớp\s+/i, "").trim();
+      const isHoa = isHoa10Record({ ...raw, className: cleanClass });
+
       let maDe = String(raw.maDe || "").trim();
-      if (!maDe && raw.subCode) {
+      if (!maDe && isHoa) {
+        maDe = "HH10";
+      } else if (!maDe && raw.subCode) {
         const m = String(raw.subCode).match(/M(12[1-8])/i);
         if (m) maDe = m[1];
       }
@@ -496,8 +646,8 @@ function doPost(e) {
       return {
         ...raw,
         name: String(raw.name || "").trim(),
-        className: String(raw.className || "").trim(),
-        maDe: maDe || "121",
+        className: cleanClass,
+        maDe: maDe || (isHoa ? "HH10" : "121"),
         score: scoreNum.toFixed(1),
         mcqScore: raw.mcqScore !== undefined ? Number(raw.mcqScore) : "-",
         shortScore: raw.shortScore !== undefined ? Number(raw.shortScore) : "-",
@@ -587,15 +737,20 @@ function doPost(e) {
       const sel = document.getElementById("filter-class");
       if (!sel) return;
       const prev = sel.value;
-      const classes = ["11B1", "11B2", "11B3"];
+      const isHoa = activeSubject === "HOAHOC10";
+      const classes = isHoa ? ["10C7"] : ["11B1", "11B2", "11B3"];
 
-      sel.innerHTML = `<option value="ALL">Tất cả 3 lớp</option>`;
-      classes.forEach(cls => {
-        const opt = document.createElement("option");
-        opt.value = cls;
-        opt.innerText = `Lớp ${cls}`;
-        sel.appendChild(opt);
-      });
+      sel.innerHTML = isHoa
+        ? `<option value="ALL">Lớp 10C7</option>`
+        : `<option value="ALL">Tất cả 3 lớp</option>`;
+      if (!isHoa) {
+        classes.forEach(cls => {
+          const opt = document.createElement("option");
+          opt.value = cls;
+          opt.innerText = `Lớp ${cls}`;
+          sel.appendChild(opt);
+        });
+      }
       if (prev && (prev === "ALL" || classes.includes(prev))) sel.value = prev;
     }
 
@@ -623,9 +778,18 @@ function doPost(e) {
       const status = document.getElementById("filter-status")?.value || "ALL";
       const search = normViText(document.getElementById("filter-search")?.value || "");
 
-      filteredSubmissions = allSubmissions.filter(s => {
+      const ktplSubs = allSubmissions.filter(s => !isHoa10Record(s));
+      const hoaSubs = allSubmissions.filter(s => isHoa10Record(s));
+      const bk = document.getElementById("badge-count-ktpl11");
+      const bh = document.getElementById("badge-count-hoa10");
+      if (bk) bk.innerText = ktplSubs.length;
+      if (bh) bh.innerText = hoaSubs.length;
+
+      const subjectPool = activeSubject === "HOAHOC10" ? hoaSubs : ktplSubs;
+
+      filteredSubmissions = subjectPool.filter(s => {
         if (cls !== "ALL" && s.className !== cls) return false;
-        if (code !== "ALL" && s.maDe !== code) return false;
+        if (activeSubject !== "HOAHOC10" && code !== "ALL" && s.maDe !== code) return false;
         if (status === "VIOLATION" && !s.isViolation && s.tabSwitchCount === 0) return false;
         if (search) {
           const hay = normViText(`${s.name} ${s.className} ${s.subCode} ${s.maDe}`);
@@ -635,7 +799,7 @@ function doPost(e) {
       });
 
       renderStats();
-      renderCodeDistribution(code);
+      renderCodeDistribution(code, ktplSubs);
       renderTable();
     }
 
@@ -656,12 +820,12 @@ function doPost(e) {
       document.getElementById("stat-violations").innerText = violations;
     }
 
-    function renderCodeDistribution(activeCode) {
+    function renderCodeDistribution(activeCode, sourceList) {
       const bar = document.getElementById("code-distribution-bar");
       if (!bar) return;
       const counts = {};
       KTTX11_CODES.forEach(c => { counts[c] = 0; });
-      allSubmissions.forEach(s => {
+      (sourceList || allSubmissions.filter(s => !isHoa10Record(s))).forEach(s => {
         if (counts[s.maDe] !== undefined) counts[s.maDe] += 1;
       });
 
@@ -970,7 +1134,7 @@ function doPost(e) {
       const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
       const link = document.createElement("a");
       link.href = URL.createObjectURL(blob);
-      link.download = `Bang_Diem_KTTX_KTPL11_${new Date().toISOString().slice(0, 10)}.csv`;
+      link.download = `${activeSubject === "HOAHOC10" ? "Bang_Diem_HoaHoc10_10C7" : "Bang_Diem_KTTX_KTPL11"}_${new Date().toISOString().slice(0, 10)}.csv`;
       link.click();
     }
 
