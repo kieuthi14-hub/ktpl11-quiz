@@ -1,10 +1,10 @@
 // ==========================================
 // NGÂN HÀNG ĐỀ KIỂM TRA THƯỜNG XUYÊN HÓA HỌC 10 - LẦN 2
-// Lớp 10C7 • 8 mã đề trộn (201 - 208) • 10 câu • 10 phút
+// Lớp 10C7 • 8 mã đề trộn (101 - 108) • 10 câu • 10 phút
 // Hiển thị chuẩn công thức hóa học, công thức Lewis & electron của HCl
 // ==========================================
 
-const HOA10_L2_CODES = ["201", "202", "203", "204", "205", "206", "207", "208"];
+const HOA10_L2_CODES = ["101", "102", "103", "104", "105", "106", "107", "108"];
 
 function hclLewis() {
   return (

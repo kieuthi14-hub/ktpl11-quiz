@@ -313,7 +313,7 @@
       <div class="bg-teal-800 text-white p-4 flex items-center justify-between">
         <div>
           <div class="text-[11px] uppercase tracking-wider text-teal-200 font-bold">Dành cho Giáo viên • Lớp 10C7</div>
-          <h3 class="text-base font-black mt-0.5">🧪 8 Mã Đề KTTX Hóa Học 10 – Lần 2 (201 – 208) &amp; Đáp Án Chuẩn</h3>
+          <h3 class="text-base font-black mt-0.5">🧪 8 Mã Đề KTTX Hóa Học 10 – Lần 2 (101 – 108) &amp; Đáp Án Chuẩn</h3>
         </div>
         <button type="button" onclick="closeHoa10L2AnswersModal()" class="text-white/80 hover:text-white text-2xl font-bold px-2">✕</button>
       </div>
@@ -395,7 +395,7 @@
     let allSubmissions = [];
     let filteredSubmissions = [];
     let activeBankTab = "121";
-    let activeHoa10L2Tab = "201";
+    let activeHoa10L2Tab = "101";
     let activeSubject = "KTPL11";
 
     function isHoa10L2Record(s) {
@@ -406,7 +406,7 @@
       const subj = String(s.subject || "").toUpperCase();
       return (
         code.includes("-HH10L2-") ||
-        /^20[1-8]$/.test(maDe) ||
+        /^(?:10|20)[1-8]$/.test(maDe) ||
         subj === "HOAHOC10_L2" ||
         /h[oó]a\s*(?:h[oọ]c\s*)?10\s*l[aầ]n\s*2/i.test(lesson)
       );
@@ -531,7 +531,7 @@
 
       if (isHoa2) {
         document.getElementById("active-subject-badge").innerText = "KTTX HÓA 10 • LẦN 2 • 10C7";
-        document.getElementById("dashboard-heading").innerText = "Sổ Điểm KTTX Hóa Học 10 – Lần 2 • 8 Mã Đề (201 – 208)";
+        document.getElementById("dashboard-heading").innerText = "Sổ Điểm KTTX Hóa Học 10 – Lần 2 • 8 Mã Đề (101 – 108)";
         document.getElementById("dashboard-subheading").innerText = "Trộn 8 mã đề tuần tự, thời gian 10 phút, ẩn hoàn toàn đáp án sau khi nộp • dùng chung Google Sheet với KTPL 11.";
         document.getElementById("btn-view-answers-label").innerText = "Xem 8 Mã Đề Hóa 10 L2";
         document.getElementById("student-link-code").innerText = "https://kieuthi14-hub.github.io/ktpl11-quiz/hoa10_lan2.html";
@@ -744,7 +744,7 @@ function doPost(e) {
 
       let maDe = String(raw.maDe || "").trim();
       if (!maDe && isHoa2 && raw.subCode) {
-        const m2 = String(raw.subCode).match(/M(20[1-8])/i);
+        const m2 = String(raw.subCode).match(/M((?:10|20)[1-8])/i);
         if (m2) maDe = m2[1];
       } else if (!maDe && isHoa) {
         maDe = "HH10";
@@ -757,7 +757,7 @@ function doPost(e) {
         ...raw,
         name: String(raw.name || "").trim(),
         className: cleanClass,
-        maDe: maDe || (isHoa2 ? "201" : (isHoa ? "HH10" : "121")),
+        maDe: maDe || (isHoa2 ? "101" : (isHoa ? "HH10" : "121")),
         score: scoreNum.toFixed(1),
         mcqScore: raw.mcqScore !== undefined ? Number(raw.mcqScore) : "-",
         shortScore: raw.shortScore !== undefined ? Number(raw.shortScore) : "-",
@@ -1365,9 +1365,11 @@ function doPost(e) {
     }
 
     async function resetSequenceOrder() {
-      if (!confirm("Đặt lại thứ tự phát mã đề về 121 cho lượt học sinh tiếp theo?")) return;
+      if (!confirm("Đặt lại thứ tự phát mã đề về mã đầu tiên (101 cho Hóa 10 L2 / 121 cho KTPL 11) cho lượt học sinh tiếp theo? (Không xóa điểm đã lưu)")) return;
       localStorage.setItem("ktpl11_local_seq", "0");
       localStorage.removeItem("ktpl11_local_assigned");
+      localStorage.setItem("hoa10_l2_local_seq", "0");
+      localStorage.removeItem("hoa10_l2_local_assigned");
       const url = (document.getElementById("input-script-url")?.value || "").trim() || getGoogleScriptUrl();
       const out = document.getElementById("seq-check-result");
 
@@ -1376,13 +1378,13 @@ function doPost(e) {
           const res = await fetch(`${url}?action=resetSeq&_t=${Date.now()}`);
           const data = await res.json();
           if (data && data.ok) {
-            out.innerText = "✅ Đã đặt lại cả Google Sheets và thiết bị về Mã đề 121!";
+            out.innerText = "✅ Đã đặt lại thứ tự phát mã đề về 101 (Hóa 10 L2) / 121 (KTPL 11)!";
             updateSequenceBadge();
             return;
           }
         } catch (e) {}
       }
-      out.innerText = "✅ Đã đặt lại bộ đếm cục bộ về Mã đề 121!";
+      out.innerText = "✅ Đã đặt lại bộ đếm cục bộ về 101 (Hóa 10 L2) / 121 (KTPL 11)!";
       updateSequenceBadge();
     }
 
