@@ -16,6 +16,7 @@
   <script src="rosters.js"></script>
   <script src="questions_kttx.js"></script>
   <script src="questions_hoa10.js"></script>
+  <script src="questions_hoa10_lan2.js"></script>
   <style>
     body { font-family: 'Lexend', sans-serif; }
     .font-mono { font-family: 'Fira Code', monospace; }
@@ -140,8 +141,12 @@
               <span id="badge-count-ktpl11" class="bg-indigo-100 text-indigo-800 px-1.5 py-0.5 rounded-full text-[10px] font-black">0</span>
             </button>
             <button type="button" id="tab-subject-hoa10" onclick="switchSubject('HOAHOC10')" class="px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 bg-indigo-950/60 hover:bg-indigo-800 text-indigo-100 border border-indigo-600/60">
-              <span>🧪</span> <span>Hóa học 10 (10C7)</span>
+              <span>🧪</span> <span>Hóa 10 – Lần 1 (10C7)</span>
               <span id="badge-count-hoa10" class="bg-emerald-500/30 text-emerald-200 px-1.5 py-0.5 rounded-full text-[10px] font-black">0</span>
+            </button>
+            <button type="button" id="tab-subject-hoa10-l2" onclick="switchSubject('HOAHOC10_L2')" class="px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 bg-indigo-950/60 hover:bg-indigo-800 text-indigo-100 border border-indigo-600/60">
+              <span>🧪</span> <span>KTTX Hóa 10 – Lần 2 (10C7)</span>
+              <span id="badge-count-hoa10-l2" class="bg-teal-400/30 text-teal-200 px-1.5 py-0.5 rounded-full text-[10px] font-black">0</span>
             </button>
           </div>
 
@@ -290,6 +295,21 @@
     </div>
   </div>
 
+  <!-- MODAL XEM 8 MÃ ĐỀ & ĐÁP ÁN HÓA HỌC 10 LẦN 2 -->
+  <div id="hoa10-l2-answers-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-3 hidden">
+    <div class="bg-white w-full max-w-4xl max-h-[92vh] rounded-3xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
+      <div class="bg-teal-800 text-white p-4 flex items-center justify-between">
+        <div>
+          <div class="text-[11px] uppercase tracking-wider text-teal-200 font-bold">Dành cho Giáo viên • Lớp 10C7</div>
+          <h3 class="text-base font-black mt-0.5">🧪 8 Mã Đề KTTX Hóa Học 10 – Lần 2 (201 – 208) &amp; Đáp Án Chuẩn</h3>
+        </div>
+        <button type="button" onclick="closeHoa10L2AnswersModal()" class="text-white/80 hover:text-white text-2xl font-bold px-2">✕</button>
+      </div>
+      <div class="p-3 bg-slate-50 border-b border-slate-200 flex flex-wrap gap-2" id="hoa10-l2-tabs"></div>
+      <div id="hoa10-l2-content" class="p-5 overflow-y-auto custom-scrollbar space-y-3 text-xs"></div>
+    </div>
+  </div>
+
   <!-- MODAL XEM 8 MÃ ĐỀ & ĐÁP ÁN -->
   <div id="banks-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-3 hidden">
     <div class="bg-white w-full max-w-4xl max-h-[92vh] rounded-3xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
@@ -363,10 +383,25 @@
     let allSubmissions = [];
     let filteredSubmissions = [];
     let activeBankTab = "121";
+    let activeHoa10L2Tab = "201";
     let activeSubject = "KTPL11";
 
-    function isHoa10Record(s) {
+    function isHoa10L2Record(s) {
       if (!s) return false;
+      const code = String(s.subCode || "").toUpperCase();
+      const maDe = String(s.maDe || "").toUpperCase();
+      const lesson = String(s.lesson || "");
+      const subj = String(s.subject || "").toUpperCase();
+      return (
+        code.includes("-HH10L2-") ||
+        /^20[1-8]$/.test(maDe) ||
+        subj === "HOAHOC10_L2" ||
+        /h[oó]a\s*(?:h[oọ]c\s*)?10\s*l[aầ]n\s*2/i.test(lesson)
+      );
+    }
+
+    function isHoa10Record(s) {
+      if (!s || isHoa10L2Record(s)) return false;
       const code = String(s.subCode || "").toUpperCase();
       const maDe = String(s.maDe || "").toUpperCase();
       const lesson = String(s.lesson || "");
@@ -381,11 +416,58 @@
     }
 
     function openActiveAnswerModal() {
-      if (activeSubject === "HOAHOC10") {
+      if (activeSubject === "HOAHOC10_L2") {
+        openHoa10L2AnswersModal();
+      } else if (activeSubject === "HOAHOC10") {
         openHoa10AnswersModal();
       } else {
         openBanksModal();
       }
+    }
+
+    function openHoa10L2AnswersModal() {
+      renderHoa10L2Tabs();
+      renderHoa10L2Content(activeHoa10L2Tab);
+      document.getElementById("hoa10-l2-answers-modal").classList.remove("hidden");
+    }
+
+    function closeHoa10L2AnswersModal() {
+      document.getElementById("hoa10-l2-answers-modal").classList.add("hidden");
+    }
+
+    function renderHoa10L2Tabs() {
+      const tabs = document.getElementById("hoa10-l2-tabs");
+      if (!tabs || typeof HOA10_L2_CODES === "undefined") return;
+      tabs.innerHTML = HOA10_L2_CODES.map(code => {
+        const active = code === activeHoa10L2Tab;
+        return `<button type="button" onclick="selectHoa10L2Tab('${code}')" class="px-3.5 py-1.5 rounded-xl font-bold text-xs transition ${active ? "bg-teal-700 text-white shadow" : "bg-white border border-slate-300 text-slate-700 hover:bg-slate-100"}">Mã đề ${code}</button>`;
+      }).join("");
+    }
+
+    function selectHoa10L2Tab(code) {
+      activeHoa10L2Tab = code;
+      renderHoa10L2Tabs();
+      renderHoa10L2Content(code);
+    }
+
+    function renderHoa10L2Content(code) {
+      const box = document.getElementById("hoa10-l2-content");
+      if (!box || typeof HOA10_L2_BANKS === "undefined") return;
+      const bank = HOA10_L2_BANKS[code] || [];
+      const letters = ["A", "B", "C", "D"];
+      box.innerHTML = bank.map(q => `
+        <div class="p-3.5 rounded-2xl border border-slate-200 bg-white space-y-2">
+          <div class="font-bold text-slate-800 leading-snug chem-formula"><span class="text-teal-700">Câu ${q.qNum}</span> <span class="text-[11px] font-medium text-slate-400">(gốc C${q.origNum})</span>: ${q.q}</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+            ${q.options.map((opt, idx) => `
+              <div class="p-2 rounded-xl border flex items-center gap-1.5 ${idx === q.answer ? "bg-emerald-50 border-emerald-400 text-emerald-950 font-bold" : "bg-slate-50 border-slate-200 text-slate-700"}">
+                <b class="shrink-0">${letters[idx]}.</b> <span class="chem-formula leading-relaxed flex-grow">${opt}</span> ${idx === q.answer ? "<span class='shrink-0'>✅</span>" : ""}
+              </div>
+            `).join("")}
+          </div>
+          <div class="text-slate-600 leading-relaxed chem-formula"><b>💡 Giải thích:</b> ${q.exp}</div>
+        </div>
+      `).join("");
     }
 
     function openHoa10AnswersModal() {
@@ -422,41 +504,53 @@
     }
 
     function switchSubject(subj) {
-      activeSubject = subj === "HOAHOC10" ? "HOAHOC10" : "KTPL11";
-      const isHoa = activeSubject === "HOAHOC10";
+      activeSubject = (subj === "HOAHOC10" || subj === "HOAHOC10_L2") ? subj : "KTPL11";
+      const isHoa1 = activeSubject === "HOAHOC10";
+      const isHoa2 = activeSubject === "HOAHOC10_L2";
+      const isKtpl = activeSubject === "KTPL11";
 
       const tabK = document.getElementById("tab-subject-ktpl11");
       const tabH = document.getElementById("tab-subject-hoa10");
-      if (tabK && tabH) {
-        tabK.className = isHoa
-          ? "px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 bg-indigo-950/60 hover:bg-indigo-800 text-indigo-100 border border-indigo-600/60"
-          : "px-3.5 py-2 rounded-xl text-xs font-black transition flex items-center gap-2 bg-white text-indigo-900 shadow";
-        tabH.className = isHoa
-          ? "px-3.5 py-2 rounded-xl text-xs font-black transition flex items-center gap-2 bg-emerald-400 text-slate-950 shadow"
-          : "px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 bg-indigo-950/60 hover:bg-indigo-800 text-indigo-100 border border-indigo-600/60";
+      const tabH2 = document.getElementById("tab-subject-hoa10-l2");
+      const idleCls = "px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 bg-indigo-950/60 hover:bg-indigo-800 text-indigo-100 border border-indigo-600/60";
+      if (tabK) tabK.className = isKtpl ? "px-3.5 py-2 rounded-xl text-xs font-black transition flex items-center gap-2 bg-white text-indigo-900 shadow" : idleCls;
+      if (tabH) tabH.className = isHoa1 ? "px-3.5 py-2 rounded-xl text-xs font-black transition flex items-center gap-2 bg-emerald-400 text-slate-950 shadow" : idleCls;
+      if (tabH2) tabH2.className = isHoa2 ? "px-3.5 py-2 rounded-xl text-xs font-black transition flex items-center gap-2 bg-teal-300 text-slate-950 shadow" : idleCls;
+
+      if (isHoa2) {
+        document.getElementById("active-subject-badge").innerText = "KTTX HÓA 10 • LẦN 2 • 10C7";
+        document.getElementById("dashboard-heading").innerText = "Sổ Điểm KTTX Hóa Học 10 – Lần 2 • 8 Mã Đề (201 – 208)";
+        document.getElementById("dashboard-subheading").innerText = "Trộn 8 mã đề tuần tự, thời gian 10 phút, ẩn hoàn toàn đáp án sau khi nộp • dùng chung Google Sheet với KTPL 11.";
+        document.getElementById("btn-view-answers-label").innerText = "Xem 8 Mã Đề Hóa 10 L2";
+        document.getElementById("student-link-code").innerText = "https://kieuthi14-hub.github.io/ktpl11-quiz/hoa10_lan2.html";
+      } else if (isHoa1) {
+        document.getElementById("active-subject-badge").innerText = "HÓA HỌC 10 • LẦN 1 • 10C7";
+        document.getElementById("dashboard-heading").innerText = "Sổ Điểm Kiểm Tra Hóa Học 10 – Lần 1 • Lớp 10C7 (10 câu, 10 phút)";
+        document.getElementById("dashboard-subheading").innerText = "Dùng chung Google Sheet với KTPL 11 — cô không cần tạo thêm bảng tính hay Apps Script mới.";
+        document.getElementById("btn-view-answers-label").innerText = "Xem Đáp Án Hóa 10 L1";
+        document.getElementById("student-link-code").innerText = "https://kieuthi14-hub.github.io/ktpl11-quiz/hoa10.html";
+      } else {
+        document.getElementById("active-subject-badge").innerText = "GDKT&PL 11 • KTTX";
+        document.getElementById("dashboard-heading").innerText = "Sổ Điểm Kiểm Tra Thường Xuyên • 8 Mã Đề (121 – 128)";
+        document.getElementById("dashboard-subheading").innerText = "Hệ thống tự động phát mã đề tuần tự 121 → 128 cho học sinh vào trước/sau và ẩn hoàn toàn đáp án sau khi nộp bài.";
+        document.getElementById("btn-view-answers-label").innerText = "Xem 8 Mã Đề & Đáp Án";
+        document.getElementById("student-link-code").innerText = "https://kieuthi14-hub.github.io/ktpl11-quiz/";
       }
 
-      document.getElementById("active-subject-badge").innerText = isHoa ? "HÓA HỌC 10 • LỚP 10C7" : "GDKT&PL 11 • KTTX";
-      document.getElementById("dashboard-heading").innerText = isHoa
-        ? "Sổ Điểm Kiểm Tra Hóa Học 10 • Lớp 10C7 (10 câu, 10 phút)"
-        : "Sổ Điểm Kiểm Tra Thường Xuyên • 8 Mã Đề (121 – 128)";
-      document.getElementById("dashboard-subheading").innerText = isHoa
-        ? "Dùng chung Google Sheet với KTPL 11 — cô không cần tạo thêm bảng tính hay Apps Script mới."
-        : "Hệ thống tự động phát mã đề tuần tự 121 → 128 cho học sinh vào trước/sau và ẩn hoàn toàn đáp án sau khi nộp bài.";
-      document.getElementById("btn-view-answers-label").innerText = isHoa ? "Xem Đáp Án Hóa 10" : "Xem 8 Mã Đề & Đáp Án";
-      document.getElementById("student-link-code").innerText = isHoa
-        ? "https://kieuthi14-hub.github.io/ktpl11-quiz/hoa10.html"
-        : "https://kieuthi14-hub.github.io/ktpl11-quiz/";
+      const showCodes = isKtpl || isHoa2;
+      document.getElementById("code-distribution-card")?.classList.toggle("hidden", !showCodes);
+      document.getElementById("filter-code")?.classList.toggle("hidden", !showCodes);
+      document.getElementById("seq-status-badge")?.classList.toggle("hidden", !showCodes);
 
-      document.getElementById("code-distribution-card")?.classList.toggle("hidden", isHoa);
-      document.getElementById("filter-code")?.classList.toggle("hidden", isHoa);
-      document.getElementById("seq-status-badge")?.classList.toggle("hidden", isHoa);
-      if (isHoa) {
-        const fc = document.getElementById("filter-code");
-        if (fc) fc.value = "ALL";
+      const fc = document.getElementById("filter-code");
+      if (fc) {
+        const codesList = isHoa2 ? HOA10_L2_CODES : KTTX11_CODES;
+        fc.innerHTML = `<option value="ALL">Tất cả mã đề</option>` + codesList.map(c => `<option value="${c}">Mã đề ${c}</option>`).join("");
+        fc.value = "ALL";
       }
 
       populateClassFilter();
+      updateSequenceBadge();
       applyFilters();
     }
 
@@ -633,10 +727,14 @@ function doPost(e) {
       if (isNaN(scoreNum)) scoreNum = 0;
 
       const cleanClass = String(raw.className || "").replace(/^lớp\s+/i, "").trim();
-      const isHoa = isHoa10Record({ ...raw, className: cleanClass });
+      const isHoa2 = isHoa10L2Record({ ...raw, className: cleanClass });
+      const isHoa = !isHoa2 && isHoa10Record({ ...raw, className: cleanClass });
 
       let maDe = String(raw.maDe || "").trim();
-      if (!maDe && isHoa) {
+      if (!maDe && isHoa2 && raw.subCode) {
+        const m2 = String(raw.subCode).match(/M(20[1-8])/i);
+        if (m2) maDe = m2[1];
+      } else if (!maDe && isHoa) {
         maDe = "HH10";
       } else if (!maDe && raw.subCode) {
         const m = String(raw.subCode).match(/M(12[1-8])/i);
@@ -647,7 +745,7 @@ function doPost(e) {
         ...raw,
         name: String(raw.name || "").trim(),
         className: cleanClass,
-        maDe: maDe || (isHoa ? "HH10" : "121"),
+        maDe: maDe || (isHoa2 ? "201" : (isHoa ? "HH10" : "121")),
         score: scoreNum.toFixed(1),
         mcqScore: raw.mcqScore !== undefined ? Number(raw.mcqScore) : "-",
         shortScore: raw.shortScore !== undefined ? Number(raw.shortScore) : "-",
@@ -715,29 +813,32 @@ function doPost(e) {
     async function updateSequenceBadge() {
       const badge = document.getElementById("seq-status-badge");
       if (!badge) return;
+      const isHoa2 = activeSubject === "HOAHOC10_L2";
+      const codes = isHoa2 ? HOA10_L2_CODES : KTTX11_CODES;
       const scriptUrl = getGoogleScriptUrl();
       if (scriptUrl && scriptUrl.includes("script.google.com")) {
         try {
           const res = await fetch(`${scriptUrl}?action=status&_t=${Date.now()}`);
           if (res.ok) {
             const data = await res.json();
-            if (data && data.nextCode) {
-              badge.innerText = `Mã đề tiếp theo: ${data.nextCode} (Đã phát ${data.seq} lượt)`;
+            if (data && data.seq !== undefined) {
+              const nextCode = codes[(Number(data.seq) || 0) % codes.length];
+              badge.innerText = `Mã đề tiếp theo: ${nextCode} (Đã phát ${data.seq} lượt)`;
               return;
             }
           }
         } catch (e) {}
       }
-      const localSeq = parseInt(localStorage.getItem("ktpl11_local_seq") || "0", 10) || 0;
-      const nextLocal = KTTX11_CODES[localSeq % KTTX11_CODES.length];
-      badge.innerText = `Mã đề tiếp theo (cục bộ): ${nextLocal}`;
+      const localKey = isHoa2 ? "hoa10_l2_local_seq" : "ktpl11_local_seq";
+      const localSeq = parseInt(localStorage.getItem(localKey) || "0", 10) || 0;
+      badge.innerText = `Mã đề tiếp theo (cục bộ): ${codes[localSeq % codes.length]}`;
     }
 
     function populateClassFilter() {
       const sel = document.getElementById("filter-class");
       if (!sel) return;
       const prev = sel.value;
-      const isHoa = activeSubject === "HOAHOC10";
+      const isHoa = activeSubject === "HOAHOC10" || activeSubject === "HOAHOC10_L2";
       const classes = isHoa ? ["10C7"] : ["11B1", "11B2", "11B3"];
 
       sel.innerHTML = isHoa
@@ -778,14 +879,17 @@ function doPost(e) {
       const status = document.getElementById("filter-status")?.value || "ALL";
       const search = normViText(document.getElementById("filter-search")?.value || "");
 
-      const ktplSubs = allSubmissions.filter(s => !isHoa10Record(s));
+      const hoa2Subs = allSubmissions.filter(s => isHoa10L2Record(s));
       const hoaSubs = allSubmissions.filter(s => isHoa10Record(s));
+      const ktplSubs = allSubmissions.filter(s => !isHoa10Record(s) && !isHoa10L2Record(s));
       const bk = document.getElementById("badge-count-ktpl11");
       const bh = document.getElementById("badge-count-hoa10");
+      const bh2 = document.getElementById("badge-count-hoa10-l2");
       if (bk) bk.innerText = ktplSubs.length;
       if (bh) bh.innerText = hoaSubs.length;
+      if (bh2) bh2.innerText = hoa2Subs.length;
 
-      const subjectPool = activeSubject === "HOAHOC10" ? hoaSubs : ktplSubs;
+      const subjectPool = activeSubject === "HOAHOC10_L2" ? hoa2Subs : (activeSubject === "HOAHOC10" ? hoaSubs : ktplSubs);
 
       filteredSubmissions = subjectPool.filter(s => {
         if (cls !== "ALL" && s.className !== cls) return false;
@@ -799,7 +903,7 @@ function doPost(e) {
       });
 
       renderStats();
-      renderCodeDistribution(code, ktplSubs);
+      renderCodeDistribution(code, activeSubject === "HOAHOC10_L2" ? hoa2Subs : ktplSubs);
       renderTable();
     }
 
@@ -823,13 +927,14 @@ function doPost(e) {
     function renderCodeDistribution(activeCode, sourceList) {
       const bar = document.getElementById("code-distribution-bar");
       if (!bar) return;
+      const codes = activeSubject === "HOAHOC10_L2" ? HOA10_L2_CODES : KTTX11_CODES;
       const counts = {};
-      KTTX11_CODES.forEach(c => { counts[c] = 0; });
-      (sourceList || allSubmissions.filter(s => !isHoa10Record(s))).forEach(s => {
+      codes.forEach(c => { counts[c] = 0; });
+      (sourceList || []).forEach(s => {
         if (counts[s.maDe] !== undefined) counts[s.maDe] += 1;
       });
 
-      bar.innerHTML = KTTX11_CODES.map(c => {
+      bar.innerHTML = codes.map(c => {
         const isActive = activeCode === c;
         return `
           <button type="button" onclick="filterByCode('${c}')" class="p-2 rounded-xl border text-center transition ${isActive ? "bg-indigo-600 border-indigo-700 text-white shadow" : "bg-slate-50 border-slate-200 hover:border-indigo-300 text-slate-700"}">
@@ -1134,7 +1239,10 @@ function doPost(e) {
       const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
       const link = document.createElement("a");
       link.href = URL.createObjectURL(blob);
-      link.download = `${activeSubject === "HOAHOC10" ? "Bang_Diem_HoaHoc10_10C7" : "Bang_Diem_KTTX_KTPL11"}_${new Date().toISOString().slice(0, 10)}.csv`;
+      const filePrefix = activeSubject === "HOAHOC10_L2"
+        ? "Bang_Diem_KTTX_Hoa10_Lan2_10C7"
+        : (activeSubject === "HOAHOC10" ? "Bang_Diem_HoaHoc10_10C7" : "Bang_Diem_KTTX_KTPL11");
+      link.download = `${filePrefix}_${new Date().toISOString().slice(0, 10)}.csv`;
       link.click();
     }
 

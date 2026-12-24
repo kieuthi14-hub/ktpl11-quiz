@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <title>KTTX Hóa Học 10 - Lần 2 • Lớp 10C7</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700;800&family=Fira+Code:wght@500;600&display=swap" rel="stylesheet">
+  <!-- html2canvas for downloading result certificate -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <!-- Canvas Confetti -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <!-- 8-code Question Bank -->
+  <script src="questions_hoa10_lan2.js"></script>
+  <style>
+    body { font-family: 'Lexend', sans-serif; }
+    .font-mono { font-family: 'Fira Code', monospace; }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.97);
+      backdrop-filter: blur(14px);
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    input, textarea, select {
+      -webkit-user-select: text !important;
+      user-select: text !important;
+    }
+    .chem-formula sup {
+      font-size: 0.74em;
+      line-height: 0;
+      position: relative;
+      vertical-align: baseline;
+      top: -0.45em;
+    }
+    .chem-formula sub {
+      font-size: 0.74em;
+      line-height: 0;
+      position: relative;
+      vertical-align: baseline;
+      bottom: -0.25em;
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-emerald-50 via-teal-50/40 to-slate-100 min-h-screen text-slate-800 flex flex-col justify-between">
+
+  <!-- Header -->
+  <header class="bg-emerald-800 text-white py-3.5 shadow-md sticky top-0 z-30">
+    <div class="max-w-4xl mx-auto px-4 flex items-center justify-between gap-2">
+      <div>
+        <span class="text-[11px] font-semibold uppercase tracking-wider bg-emerald-950/80 px-2.5 py-0.5 rounded-full text-emerald-200">Hóa học 10 • Lớp 10C7 • Lần 2</span>
+        <h1 class="text-base md:text-lg font-bold mt-0.5">🧪 KTTX Hóa Học 10 – Lần 2</h1>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="index.html" class="bg-emerald-900 hover:bg-emerald-950 text-white text-xs font-semibold px-2.5 py-1.5 rounded-lg shadow transition flex items-center gap-1" title="Chuyển sang KTPL 11">
+          <span>📘</span> <span class="hidden sm:inline">KTPL 11</span>
+        </a>
+        <a href="hoa10.html" class="bg-emerald-900 hover:bg-emerald-950 text-white text-xs font-semibold px-2.5 py-1.5 rounded-lg shadow transition flex items-center gap-1" title="Hóa học 10 - Lần 1">
+          <span>🧪</span> <span class="hidden sm:inline">Hóa 10 L1</span>
+        </a>
+        <a href="giaovien.html" class="bg-emerald-900 hover:bg-emerald-950 text-white text-xs font-semibold px-2.5 py-1.5 rounded-lg shadow transition flex items-center gap-1" title="Khu vực dành cho Giáo viên">
+          <span>👩‍🏫</span> <span class="hidden sm:inline">Giáo viên</span>
+        </a>
+        <div id="header-timer" class="text-xs font-mono font-semibold text-emerald-100 hidden bg-emerald-950/80 px-2.5 py-1 rounded-lg border border-emerald-500">⏳ 10:00</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-2xl mx-auto w-full p-4 flex-grow flex items-center justify-center">
+
+    <!-- 1. MÀN HÌNH BẮT ĐẦU -->
+    <div id="start-screen" class="glass-card w-full p-6 md:p-8 rounded-3xl shadow-xl border border-emerald-100 text-center">
+      <div class="w-16 h-16 bg-emerald-100 text-emerald-700 rounded-2xl flex items-center justify-center mx-auto text-3xl mb-3 shadow-inner">🧪</div>
+      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 bg-teal-100 border-2 border-teal-400 text-teal-950 text-xs rounded-full font-black mb-3 shadow-xs">
+        <span>⚡</span> <span>BÀI KIỂM TRA: CHẤM ĐIỂM NGAY • KHÔNG HIỂN THỊ ĐÁP ÁN</span>
+      </div>
+      <h2 class="text-2xl font-black text-slate-800 uppercase tracking-tight">
+        KTTX Hóa Học 10 – Lần 2<br>
+        <span class="text-base text-emerald-700 font-bold normal-case">Bảng tuần hoàn • Quy tắc octet • Liên kết hóa học</span>
+      </h2>
+
+      <div class="mt-3 mb-3 flex flex-wrap items-center justify-center gap-2 text-xs">
+        <span class="bg-emerald-100 text-emerald-900 font-black px-3 py-1 rounded-full">📚 10 câu (mỗi câu 1,0 điểm)</span>
+        <span class="bg-indigo-100 text-indigo-900 font-black px-3 py-1 rounded-full border border-indigo-200">🏫 Lớp 10C7</span>
+        <span class="bg-amber-100 text-amber-900 font-black px-3 py-1 rounded-full border border-amber-300">🔑 8 mã đề trộn (201 – 208)</span>
+        <span class="bg-teal-100 text-teal-900 font-black px-3 py-1 rounded-full border border-teal-300">⏱️ 10 phút</span>
+      </div>
+
+      <p class="text-slate-600 text-xs md:text-sm mt-1 mb-5 max-w-lg mx-auto">
+        Mỗi học sinh vào thi sẽ được phát tuần tự 1 trong <b>8 mã đề trộn (201 → 208)</b>. <b>Sau khi nộp bài hệ thống chỉ chấm và hiển thị điểm số, không hiển thị đáp án.</b>
+      </p>
+
+      <div class="space-y-4 max-w-sm mx-auto text-left">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">1. Lớp *</label>
+          <select id="student-class-input" class="w-full px-4 py-3 rounded-xl border-2 border-emerald-200 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm bg-emerald-50/40 font-bold text-emerald-950 transition">
+            <option value="10C7" selected>Lớp 10C7</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">2. Họ và tên học sinh *</label>
+          <input type="text" id="student-name-input" placeholder="Nhập đầy đủ Họ và tên của em..." class="w-full px-4 py-3 rounded-xl border-2 border-emerald-200 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm bg-white font-semibold text-slate-800 transition">
+          <div class="text-[11px] text-slate-500 mt-1.5 leading-snug">💡 Em nhập đúng Họ và tên để hệ thống cấp mã đề và lưu điểm chính xác về sổ cô giáo.</div>
+        </div>
+      </div>
+
+      <!-- Cảnh báo quy chế thi chống gian lận -->
+      <div class="mt-5 max-w-sm mx-auto p-3.5 rounded-2xl bg-amber-50 border-2 border-amber-300 text-left flex items-start gap-2.5 shadow-sm">
+        <span class="text-xl leading-none">🛡️</span>
+        <div class="text-xs text-amber-900 leading-relaxed">
+          <strong class="font-black text-amber-950 uppercase tracking-tight block mb-0.5">Quy chế kiểm tra &amp; Thời gian:</strong>
+          Thời gian làm bài: <strong>10 phút</strong> (hết giờ hệ thống tự động thu bài).<br>
+          Hệ thống giám sát rời màn hình/chuyển tab. Nếu rời màn hình quá <strong>3 lần</strong>, bài làm sẽ <strong>tự động bị khóa và thu bài ngay lập tức</strong>!
+        </div>
+      </div>
+
+      <div class="mt-5 max-w-sm mx-auto">
+        <button id="btn-start-quiz" type="button" onclick="startQuiz()" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-black py-3.5 px-6 rounded-xl shadow-md transition-all active:scale-95 text-sm flex items-center justify-center gap-2">
+          <span>🚀</span> <span>Bắt đầu làm bài (10 câu)</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 2. MÀN HÌNH LÀM BÀI -->
+    <div id="quiz-screen" class="glass-card w-full p-6 md:p-8 rounded-3xl shadow-xl border border-slate-200 select-none hidden" style="-webkit-user-select: none; user-select: none;">
+      <div class="mb-5">
+        <div class="flex justify-between items-center text-xs font-semibold text-slate-500 mb-1.5 gap-2 flex-wrap">
+          <span id="question-number" class="font-bold text-emerald-800">Câu hỏi 1/10 • Mã đề 201</span>
+          <span id="quiz-timer" class="font-mono bg-emerald-50 text-emerald-700 px-2.5 py-0.5 rounded-full border border-emerald-200 font-bold">⏳ 10:00</span>
+          <span class="bg-teal-50 text-teal-700 font-bold px-2.5 py-0.5 rounded-full border border-teal-200 text-[11px]">🧪 Đang làm bài</span>
+        </div>
+        <div class="w-full bg-slate-200 h-2.5 rounded-full overflow-hidden">
+          <div id="progress-bar" class="bg-emerald-600 h-full transition-all duration-300" style="width: 10%"></div>
+        </div>
+      </div>
+
+      <!-- Question Box -->
+      <div class="mb-6">
+        <div class="mb-2"><span class="bg-emerald-100 text-emerald-900 text-[11px] font-black px-2.5 py-1 rounded-md uppercase tracking-wider">Trắc nghiệm nhiều lựa chọn (1,0 điểm)</span></div>
+        <div id="question-text" class="text-base md:text-lg font-semibold text-slate-800 leading-snug chem-formula"></div>
+      </div>
+
+      <!-- Options -->
+      <div id="options-container" class="space-y-3"></div>
+
+      <!-- Next Button -->
+      <button id="next-btn" type="button" onclick="nextQuestion()" class="mt-5 w-full bg-emerald-700 hover:bg-emerald-800 text-white font-black py-3.5 px-6 rounded-2xl shadow-md transition hidden flex items-center justify-center gap-2 text-sm">
+        <span>Câu tiếp theo</span> <span>➔</span>
+      </button>
+    </div>
+
+    <!-- 3. MÀN HÌNH KẾT QUẢ (CHỈ HIỂN THỊ ĐIỂM, KHÔNG HIỂN THỊ ĐÁP ÁN) -->
+    <div id="result-screen" class="glass-card w-full p-6 md:p-8 rounded-3xl shadow-xl border border-slate-200 text-center hidden">
+      <div id="certificate-card" class="bg-white rounded-2xl p-4 sm:p-5 border border-emerald-100">
+        <div class="w-16 h-16 bg-amber-100 text-amber-700 rounded-2xl flex items-center justify-center mx-auto text-3xl mb-3 shadow-inner">🏆</div>
+        <h2 class="text-xl sm:text-2xl font-black text-slate-800">Kết Quả KTTX Hóa Học 10 – Lần 2</h2>
+        <p class="text-slate-600 text-sm mt-1">
+          Học sinh: <b id="res-name" class="text-slate-900">-</b> • Lớp: <b id="res-class" class="text-slate-900">-</b>
+        </p>
+
+        <div class="my-5 p-5 bg-gradient-to-r from-emerald-50 via-teal-50 to-emerald-50 border-2 border-emerald-200 rounded-2xl">
+          <div class="text-xs uppercase font-bold text-emerald-800 tracking-wider">Điểm số đạt được (Thang điểm 10)</div>
+          <div id="res-score" class="text-4xl md:text-5xl font-black text-emerald-700 my-1.5 font-mono">0.0 / 10</div>
+          <div class="text-xs font-bold text-slate-600 flex flex-wrap items-center justify-center gap-3">
+            <span>Đúng: <b id="res-correct" class="text-emerald-700">0/10</b></span>
+            <span>•</span>
+            <span>Tỉ lệ: <b id="res-percent" class="text-teal-700">0%</b></span>
+            <span>•</span>
+            <span>Thời gian: <b id="res-time" class="text-slate-700">00:00</b></span>
+          </div>
+          <div id="res-anticheat-status" class="mt-3 p-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center justify-center gap-1.5">
+            <span>🛡️</span> <span>Giám sát: Làm bài trung thực (0 lần rời màn hình)</span>
+          </div>
+        </div>
+
+        <div class="text-xs text-slate-500 font-mono">
+          Mã nộp bài: <b id="res-sub-code" class="text-slate-800">-</b> • Nộp lúc: <span id="res-timestamp">-</span>
+        </div>
+      </div>
+
+      <!-- Trạng thái đồng bộ đám mây -->
+      <div id="cloud-sync-status" class="my-4 p-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-700 text-xs font-medium text-center"></div>
+
+      <!-- Nút tải phiếu điểm -->
+      <div class="max-w-sm mx-auto mb-4">
+        <button type="button" onclick="downloadCertificate()" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-3 px-4 rounded-xl text-xs sm:text-sm transition flex items-center justify-center gap-2 shadow">
+          <span>📜</span> <span>Tải Phiếu Điểm (.PNG)</span>
+        </button>
+      </div>
+
+      <!-- Thông báo ẩn đáp án -->
+      <div class="mt-4 p-5 rounded-2xl bg-amber-50 border-2 border-amber-300 text-center space-y-1.5">
+        <div class="text-2xl">🔒</div>
+        <div class="text-sm font-black text-amber-900 uppercase">Đáp án &amp; Lời giải chi tiết không hiển thị</div>
+        <p class="text-xs text-amber-800 leading-relaxed">
+          Theo quy định kiểm tra, hệ thống chỉ chấm và hiển thị điểm số sau khi nộp bài. Kết quả đã được gửi lên sổ điểm của giáo viên.
+        </p>
+      </div>
+    </div>
+
+  </main>
+
+  <footer class="py-3 text-center text-xs text-slate-500 border-t border-slate-200/60 bg-white/60">
+    Hệ thống Kiểm tra Hóa học 10 • Lớp 10C7 (Lần 2)
+  </footer>
+
+  <!-- MODAL CẢNH BÁO RỜI MÀN HÌNH -->
+  <div id="violation-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[9999] flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-3xl shadow-2xl border-4 border-rose-500 max-w-md w-full p-6 text-center">
+      <div class="w-16 h-16 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center text-3xl mx-auto mb-3 shadow-inner">⚠️</div>
+      <h3 class="text-xl font-black text-rose-600 uppercase tracking-tight">Cảnh Báo Rời Màn Hình!</h3>
+      <div class="my-4 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-left space-y-2">
+        <div class="flex items-center justify-between text-sm">
+          <span class="font-bold text-slate-700">Số lần vi phạm:</span>
+          <span id="violation-count-badge" class="font-black text-rose-700 text-base">Lần 1 / 3</span>
+        </div>
+        <p class="text-xs text-rose-800 pt-2 border-t border-rose-200 leading-relaxed font-medium">
+          🚨 Nếu rời màn hình quá <strong>3 lần</strong>, hệ thống sẽ tự động khóa bài thi và thu bài ngay lập tức!
+        </p>
+      </div>
+      <button type="button" onclick="acknowledgeViolation()" class="w-full py-3.5 px-6 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-black text-sm transition shadow-lg">
+        Tôi đã hiểu &amp; Tiếp tục làm bài
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL BỊ THU BÀI SỚM -->
+  <div id="auto-submit-modal" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-[9999] flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-3xl shadow-2xl border-4 border-rose-600 max-w-md w-full p-6 text-center">
+      <div class="text-4xl mb-2">🚫</div>
+      <h3 class="text-2xl font-black text-rose-700 uppercase">ĐÃ BỊ THU BÀI SỚM!</h3>
+      <p class="text-xs font-bold text-slate-500 mt-1">Vi phạm chuyển tab/rời màn hình quá 3 lần</p>
+      <button type="button" onclick="dismissAutoSubmitModal()" class="mt-5 w-full py-3.5 px-6 rounded-2xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-sm transition">
+        Xem kết quả điểm số
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL HẾT THỜI GIAN -->
+  <div id="timeout-modal" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-[9999] flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-3xl shadow-2xl border-4 border-amber-500 max-w-md w-full p-6 text-center">
+      <div class="text-4xl mb-2">⏰</div>
+      <h3 class="text-2xl font-black text-amber-700 uppercase">HẾT THỜI GIAN LÀM BÀI!</h3>
+      <p class="text-xs font-bold text-slate-600 mt-1">Đã hết 10 phút. Hệ thống đã tự động thu bài và chấm điểm phần em đã làm.</p>
+      <button type="button" onclick="dismissTimeoutModal()" class="mt-5 w-full py-3.5 px-6 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm transition">
+        Xem kết quả điểm số
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyL_4OgHA6eulcYxPz2iABkNA2xX5YDQK9cEi8FroH9I5N3DlrbN0VfLlz8rYHXQUBfGQ/exec";
+    const EXAM_MODE = true;
+    const SHOW_ANSWERS_AFTER_SUBMIT = false; // Tuyệt đối không hiển thị đáp án sau khi nộp bài
+    const EXAM_DURATION_SECONDS = 10 * 60;
+    const MAX_TAB_SWITCH = 3;
+
+    function getGoogleScriptUrl() {
+      const paramApi = new URLSearchParams(location.search).get("api");
+      if (paramApi && paramApi.includes("script.google.com")) {
+        try { localStorage.setItem("ktpl11_script_url", paramApi.trim()); } catch (e) {}
+        return paramApi.trim();
+      }
+      try {
+        return (localStorage.getItem("ktpl11_script_url") || "").trim() || DEFAULT_GOOGLE_SCRIPT_URL;
+      } catch (e) {
+        return DEFAULT_GOOGLE_SCRIPT_URL;
+      }
+    }
+
+    function normKey(s) {
+      return String(s || "")
+        .trim()
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/đ/g, "d")
+        .replace(/\s+/g, " ");
+    }
+
+    let currentCode = "201";
+    let currentOrder = 0;
+    let currentQuiz = [];
+    let currentIndex = 0;
+    let score = 0;
+    let studentInfo = { name: "", class: "10C7" };
+    let timerInterval = null;
+    let secondsElapsed = 0;
+    let examEndTime = 0;
+    let userAnswersLog = [];
+
+    let tabSwitchCount = 0;
+    let quizInProgress = false;
+    let isAutoSubmitted = false;
+    let isStartingQuiz = false;
+    let lastTabLeaveTimestamp = 0;
+
+    function assignLocalSequentialCode(studentKey) {
+      const isTestUser = /trai\s*nghiem|test|thu\s*de/i.test(studentKey);
+      let assigned = {};
+      try {
+        assigned = JSON.parse(localStorage.getItem("hoa10_l2_local_assigned") || "{}") || {};
+      } catch (e) {
+        assigned = {};
+      }
+
+      if (studentKey && !isTestUser && assigned[studentKey]) {
+        return assigned[studentKey];
+      }
+
+      let seq = parseInt(localStorage.getItem("hoa10_l2_local_seq") || "0", 10);
+      if (isNaN(seq) || seq < 0) seq = 0;
+      seq += 1;
+      const code = HOA10_L2_CODES[(seq - 1) % HOA10_L2_CODES.length];
+
+      try {
+        localStorage.setItem("hoa10_l2_local_seq", String(seq));
+        if (studentKey && !isTestUser) {
+          assigned[studentKey] = { code, order: seq };
+          localStorage.setItem("hoa10_l2_local_assigned", JSON.stringify(assigned));
+        }
+      } catch (e) {}
+
+      return { code, order: seq };
+    }
+
+    async function assignSequentialCode(sClass, name) {
+      const paramMa = new URLSearchParams(location.search).get("ma");
+      if (paramMa && HOA10_L2_BANKS[paramMa]) {
+        return { code: paramMa, order: 0 };
+      }
+
+      const studentKey = `hh10_l2|${normKey(sClass)}|${normKey(name)}`;
+      const scriptUrl = getGoogleScriptUrl();
+
+      if (scriptUrl && scriptUrl.includes("script.google.com")) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 10000);
+        try {
+          const url = `${scriptUrl}?action=nextCode&studentKey=${encodeURIComponent(studentKey)}&_t=${Date.now()}`;
+          const res = await fetch(url, { signal: controller.signal });
+          clearTimeout(timer);
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.ok && Number(data.order) > 0) {
+              const ord = Number(data.order);
+              const mappedCode = HOA10_L2_CODES[(ord - 1) % HOA10_L2_CODES.length];
+              return { code: mappedCode, order: ord };
+            }
+          }
+        } catch (err) {
+          clearTimeout(timer);
+          console.warn("Không lấy được mã đề từ Google Script, chuyển sang cấp tuần tự cục bộ:", err);
+        }
+      }
+
+      return assignLocalSequentialCode(studentKey);
+    }
+
+    function formatTime(secs) {
+      const m = Math.floor(secs / 60).toString().padStart(2, "0");
+      const s = (secs % 60).toString().padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    function updateTimerDisplay(remaining) {
+      const timeStr = formatTime(remaining);
+      const qTimer = document.getElementById("quiz-timer");
+      const hTimer = document.getElementById("header-timer");
+      const isLow = remaining <= 120;
+      if (qTimer) {
+        qTimer.innerText = `⏳ ${timeStr}`;
+        qTimer.className = isLow
+          ? "font-mono bg-rose-100 text-rose-700 px-2.5 py-0.5 rounded-full border border-rose-400 font-black animate-pulse"
+          : "font-mono bg-emerald-50 text-emerald-700 px-2.5 py-0.5 rounded-full border border-emerald-200 font-bold";
+      }
+      if (hTimer) {
+        hTimer.innerText = `⏳ ${timeStr}`;
+        hTimer.className = isLow
+          ? "text-xs font-mono font-black text-white bg-rose-600 px-2.5 py-1 rounded-lg border border-rose-300 animate-pulse"
+          : "text-xs font-mono font-semibold text-emerald-100 bg-emerald-950/80 px-2.5 py-1 rounded-lg border border-emerald-500";
+      }
+    }
+
+    function startTimer() {
+      secondsElapsed = 0;
+      examEndTime = Date.now() + EXAM_DURATION_SECONDS * 1000;
+      clearInterval(timerInterval);
+      document.getElementById("header-timer")?.classList.remove("hidden");
+      updateTimerDisplay(EXAM_DURATION_SECONDS);
+      timerInterval = setInterval(() => {
+        const remaining = Math.max(0, Math.ceil((examEndTime - Date.now()) / 1000));
+        secondsElapsed = Math.min(EXAM_DURATION_SECONDS, EXAM_DURATION_SECONDS - remaining);
+        updateTimerDisplay(remaining);
+        if (remaining <= 0) {
+          clearInterval(timerInterval);
+          triggerTimeoutSubmit();
+        }
+      }, 500);
+    }
+
+    function stopTimer() {
+      clearInterval(timerInterval);
+    }
+
+    function handleTabLeave() {
+      if (!quizInProgress || isAutoSubmitted) return;
+      if (!document.hidden) return;
+      const now = Date.now();
+      if (now - lastTabLeaveTimestamp < 1500) return;
+      lastTabLeaveTimestamp = now;
+
+      tabSwitchCount++;
+      if (tabSwitchCount >= MAX_TAB_SWITCH) {
+        isAutoSubmitted = true;
+        quizInProgress = false;
+        triggerAutoSubmitViolation();
+      } else {
+        document.getElementById("violation-count-badge").innerText = `Lần ${tabSwitchCount} / ${MAX_TAB_SWITCH}`;
+        document.getElementById("violation-modal")?.classList.remove("hidden");
+      }
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) handleTabLeave();
+    });
+
+    function acknowledgeViolation() {
+      lastTabLeaveTimestamp = Date.now();
+      document.getElementById("violation-modal")?.classList.add("hidden");
+    }
+
+    function triggerAutoSubmitViolation() {
+      document.getElementById("violation-modal")?.classList.add("hidden");
+      document.getElementById("auto-submit-modal")?.classList.remove("hidden");
+      showResults(true, false);
+    }
+
+    function dismissAutoSubmitModal() {
+      document.getElementById("auto-submit-modal")?.classList.add("hidden");
+    }
+
+    function triggerTimeoutSubmit() {
+      if (!quizInProgress || isAutoSubmitted) return;
+      isAutoSubmitted = true;
+      quizInProgress = false;
+      document.getElementById("violation-modal")?.classList.add("hidden");
+      document.getElementById("timeout-modal")?.classList.remove("hidden");
+      showResults(false, true);
+    }
+
+    function dismissTimeoutModal() {
+      document.getElementById("timeout-modal")?.classList.add("hidden");
+    }
+
+    async function startQuiz() {
+      if (isStartingQuiz) return;
+      const sClass = (document.getElementById("student-class-input")?.value || "10C7").trim();
+      const name = (document.getElementById("student-name-input")?.value || "").trim();
+      if (!name) {
+        alert("Em vui lòng nhập đầy đủ Họ và tên trước khi bắt đầu làm bài nhé!");
+        return;
+      }
+
+      isStartingQuiz = true;
+      const startBtn = document.getElementById("btn-start-quiz");
+      if (startBtn) {
+        startBtn.disabled = true;
+        startBtn.innerHTML = `<span class="animate-spin">⏳</span> <span>Đang nhận mã đề...</span>`;
+      }
+
+      try {
+        const assigned = await assignSequentialCode(sClass, name);
+        currentCode = assigned.code;
+        currentOrder = assigned.order || 0;
+        studentInfo = { name, class: sClass };
+
+        const bank = HOA10_L2_BANKS[currentCode] || HOA10_L2_BANKS["201"];
+        currentQuiz = bank.map(item => ({
+          ...item,
+          renderOptions: item.options.slice(),
+          correctIndex: item.answer
+        }));
+
+        currentIndex = 0;
+        score = 0;
+        userAnswersLog = [];
+        secondsElapsed = 0;
+        tabSwitchCount = 0;
+        isAutoSubmitted = false;
+        quizInProgress = true;
+        lastTabLeaveTimestamp = 0;
+
+        document.getElementById("start-screen").classList.add("hidden");
+        document.getElementById("result-screen").classList.add("hidden");
+        document.getElementById("quiz-screen").classList.remove("hidden");
+
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        startTimer();
+        loadQuestion();
+      } finally {
+        isStartingQuiz = false;
+        if (startBtn) {
+          startBtn.disabled = false;
+          startBtn.innerHTML = "<span>🚀</span> <span>Bắt đầu làm bài (10 câu)</span>";
+        }
+      }
+    }
+
+    function loadQuestion() {
+      const qData = currentQuiz[currentIndex];
+      document.getElementById("question-number").innerText = `Câu hỏi ${currentIndex + 1}/${currentQuiz.length} • Mã đề ${currentCode}`;
+      const progressPercent = ((currentIndex + 1) / currentQuiz.length) * 100;
+      document.getElementById("progress-bar").style.width = `${progressPercent}%`;
+
+      document.getElementById("next-btn")?.classList.add("hidden");
+      document.getElementById("question-text").innerHTML = qData.q;
+
+      const container = document.getElementById("options-container");
+      container.innerHTML = "";
+      qData.renderOptions.forEach((optHtml, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "w-full text-left p-4 rounded-xl border border-slate-300 bg-white hover:bg-emerald-50/40 font-medium text-slate-800 transition flex items-center gap-3 text-sm md:text-[15px] active:scale-[0.99]";
+        btn.innerHTML = `<span class="font-mono font-bold text-emerald-700 shrink-0">${String.fromCharCode(65 + idx)}.</span><span class="flex-grow leading-relaxed chem-formula">${optHtml}</span>`;
+        btn.onclick = () => selectOption(idx, btn);
+        container.appendChild(btn);
+      });
+    }
+
+    function selectOption(selectedIdx, btnElement) {
+      const qData = currentQuiz[currentIndex];
+      const buttons = document.getElementById("options-container").getElementsByTagName("button");
+      for (let btn of buttons) btn.disabled = true;
+
+      const isCorrect = selectedIdx === qData.correctIndex;
+      if (isCorrect) score++;
+
+      userAnswersLog.push({
+        qNum: qData.qNum,
+        origNum: qData.origNum,
+        isCorrect: isCorrect
+      });
+
+      // Chế độ kiểm tra: chỉ tô màu trung tính, không báo đúng/sai
+      btnElement.classList.remove("border-slate-300", "bg-white", "text-slate-800");
+      btnElement.classList.add("border-emerald-600", "bg-emerald-50", "text-emerald-950", "font-bold", "ring-2", "ring-emerald-300");
+
+      const nextBtn = document.getElementById("next-btn");
+      if (nextBtn) {
+        nextBtn.classList.remove("hidden");
+        if (currentIndex + 1 === currentQuiz.length) {
+          nextBtn.innerHTML = "<span>Nộp bài &amp; Xem điểm số</span> <span>🏆</span>";
+          nextBtn.className = "mt-5 w-full bg-teal-600 hover:bg-teal-700 text-white font-black py-3.5 px-6 rounded-2xl shadow-lg transition flex items-center justify-center gap-2 text-sm";
+        } else {
+          nextBtn.innerHTML = "<span>Câu tiếp theo</span> <span>➔</span>";
+          nextBtn.className = "mt-5 w-full bg-emerald-700 hover:bg-emerald-800 text-white font-black py-3.5 px-6 rounded-2xl shadow-md transition flex items-center justify-center gap-2 text-sm";
+        }
+        try { setTimeout(() => nextBtn.scrollIntoView({ behavior: "smooth", block: "nearest" }), 100); } catch (e) {}
+      }
+    }
+
+    function nextQuestion() {
+      currentIndex++;
+      if (currentIndex < currentQuiz.length) {
+        loadQuestion();
+      } else {
+        showResults();
+      }
+    }
+
+    function showResults(isAutoSubmit = false, isTimeout = false) {
+      currentQuiz.forEach(q => {
+        if (!userAnswersLog.some(l => l.qNum === q.qNum)) {
+          userAnswersLog.push({
+            qNum: q.qNum,
+            origNum: q.origNum,
+            isCorrect: false
+          });
+        }
+      });
+
+      quizInProgress = false;
+      stopTimer();
+      document.getElementById("header-timer")?.classList.add("hidden");
+      document.getElementById("quiz-screen").classList.add("hidden");
+      document.getElementById("result-screen").classList.remove("hidden");
+
+      const finalScore10 = ((score / currentQuiz.length) * 10).toFixed(1);
+      const percent = Math.round((score / currentQuiz.length) * 100);
+      const timeElapsedStr = formatTime(secondsElapsed);
+
+      document.getElementById("res-name").innerText = studentInfo.name;
+      const ordText = currentOrder > 0 ? ` • STT #${currentOrder}` : "";
+      document.getElementById("res-class").innerText = `${studentInfo.class} • Mã đề ${currentCode}${ordText}`;
+      document.getElementById("res-score").innerText = `${finalScore10} / 10`;
+      document.getElementById("res-correct").innerText = `${score}/${currentQuiz.length}`;
+      document.getElementById("res-percent").innerText = `${percent}%`;
+      document.getElementById("res-time").innerText = isTimeout ? `${timeElapsedStr} (Hết giờ)` : timeElapsedStr;
+
+      const now = new Date();
+      const dateFormatted = `${now.toLocaleDateString("vi-VN")} ${now.toLocaleTimeString("vi-VN")}`;
+      document.getElementById("res-timestamp").innerText = dateFormatted;
+
+      if (parseFloat(finalScore10) >= 8.0 && typeof confetti === "function") {
+        confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+      }
+
+      const antiCheatEl = document.getElementById("res-anticheat-status");
+      if (antiCheatEl) {
+        if (isAutoSubmit || tabSwitchCount >= MAX_TAB_SWITCH) {
+          antiCheatEl.className = "mt-3 p-2 rounded-xl bg-rose-50 border border-rose-300 text-rose-800 text-xs font-bold flex items-center justify-center gap-1.5";
+          antiCheatEl.innerHTML = "<span>🚫</span> <span>Vi phạm: Đã rời màn hình 3 lần (Bị thu bài sớm)</span>";
+        } else if (tabSwitchCount > 0) {
+          antiCheatEl.className = "mt-3 p-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-800 text-xs font-bold flex items-center justify-center gap-1.5";
+          antiCheatEl.innerHTML = `<span>⚠️</span> <span>Ghi nhận: Đã rời màn hình ${tabSwitchCount} lần</span>`;
+        } else {
+          antiCheatEl.className = "mt-3 p-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center justify-center gap-1.5";
+          antiCheatEl.innerHTML = "<span>🛡️</span> <span>Giám sát: Làm bài trung thực (0 lần rời màn hình)</span>";
+        }
+      }
+
+      const cleanClass = (studentInfo.class || "10C7").replace(/\s+/g, "").toUpperCase();
+      const rand = Math.floor(1000 + Math.random() * 9000);
+      const subCode = `#${cleanClass}-HH10L2-M${currentCode}-${rand}-V${tabSwitchCount}${isAutoSubmit || tabSwitchCount >= MAX_TAB_SWITCH ? "X" : ""}`;
+      document.getElementById("res-sub-code").innerText = subCode;
+
+      const sortedLogs = [...userAnswersLog].sort((a, b) => a.qNum - b.qNum);
+      const wrongList = sortedLogs.filter(l => !l.isCorrect).map(l => `C${l.qNum}`);
+      const wrongSummary = wrongList.length > 0 ? `Sai: ${wrongList.join(", ")}` : "Đúng 100%";
+
+      saveSubmission({
+        id: Date.now(),
+        subject: "HOAHOC10_L2",
+        subCode: subCode,
+        name: studentInfo.name,
+        className: studentInfo.class,
+        maDe: currentCode,
+        lesson: `KTTX Hóa 10 Lần 2 - Mã đề ${currentCode}`,
+        score: finalScore10,
+        mcqScore: score,
+        shortScore: 0,
+        correctCount: `${score}/${currentQuiz.length}`,
+        wrongSummary: wrongSummary,
+        shortDetail: "",
+        timeElapsed: timeElapsedStr,
+        timestamp: dateFormatted,
+        tabSwitchCount: tabSwitchCount,
+        isViolation: isAutoSubmit || tabSwitchCount >= MAX_TAB_SWITCH
+      });
+    }
+
+    async function saveSubmission(record, retries = 3) {
+      const statusEl = document.getElementById("cloud-sync-status");
+      try {
+        const localList = JSON.parse(localStorage.getItem("ktpl11_submissions") || "[]");
+        if (!localList.some(item => item.id === record.id)) {
+          localList.push(record);
+          localStorage.setItem("ktpl11_submissions", JSON.stringify(localList));
+        }
+      } catch (e) {}
+
+      const scriptUrl = getGoogleScriptUrl();
+      if (!scriptUrl || !scriptUrl.includes("script.google.com")) {
+        if (statusEl) {
+          statusEl.className = "my-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium text-center";
+          statusEl.innerHTML = `✅ <b>Đã chấm điểm &amp; lưu kết quả bài làm trên thiết bị!</b>`;
+        }
+        return;
+      }
+
+      if (statusEl) {
+        statusEl.className = "my-4 p-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-700 text-xs font-medium text-center";
+        statusEl.innerHTML = `<span class="animate-spin inline-block">⏳</span> Đang gửi điểm lên sổ giáo viên...`;
+      }
+
+      let success = false;
+      for (let attempt = 1; attempt <= retries; attempt++) {
+        try {
+          await fetch(scriptUrl, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(record)
+          });
+          success = true;
+          break;
+        } catch (e) {}
+      }
+
+      if (statusEl) {
+        if (success) {
+          statusEl.className = "my-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium text-center";
+          statusEl.innerHTML = `✅ <b>Đã lưu điểm thành công lên sổ điểm giáo viên!</b><div class="text-[11px] text-emerald-700 mt-0.5">Mã nộp bài: <b>${record.subCode}</b></div>`;
+        } else {
+          statusEl.className = "my-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium text-center";
+          statusEl.innerHTML = `⚠️ <b>Đã lưu tại máy của em!</b> Em vui lòng tải ảnh phiếu điểm gửi cô nhé.`;
+        }
+      }
+    }
+
+    async function downloadCertificate() {
+      const card = document.getElementById("certificate-card");
+      if (!card || typeof html2canvas !== "function") {
+        alert("Trình duyệt chưa tải xong công cụ xuất ảnh, em vui lòng chụp màn hình nhé!");
+        return;
+      }
+      try {
+        const canvas = await html2canvas(card, { scale: 2, backgroundColor: "#ffffff" });
+        const link = document.createElement("a");
+        const safeName = (studentInfo.name || "hoc-sinh").replace(/\s+/g, "_");
+        link.download = `Phieu_Diem_Hoa10_Lan2_${safeName}_Ma${currentCode}.png`;
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+      } catch (e) {
+        alert("Không thể xuất ảnh tự động, em có thể chụp màn hình phiếu điểm này!");
+      }
+    }
+  </script>
+</body>
+</html>
