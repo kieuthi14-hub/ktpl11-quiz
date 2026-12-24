@@ -215,6 +215,7 @@
               <option value="ALL">Tất cả trạng thái</option>
               <option value="DONE">✅ Đã nộp bài</option>
               <option value="PENDING">⏳ Chưa nộp bài</option>
+              <option value="MULTI">🔁 Làm nhiều lần (≥ 2 lần)</option>
               <option value="VIOLATION">🚨 Vi phạm chuyển tab / Thu sớm</option>
             </select>
             <input type="text" id="filter-search" oninput="applyFilters()" placeholder="🔍 Tìm tên học sinh, mã nộp..." class="text-xs px-3 py-2 rounded-xl border border-slate-300 flex-grow min-w-[180px] max-w-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
@@ -916,6 +917,55 @@ function doPost(e) {
       return null;
     }
 
+    function formatShortTime(ts) {
+      const m = String(ts || "").match(/(\d{1,2}:\d{2})/);
+      return m ? m[1] : "";
+    }
+
+    function formatAttemptHistoryText(attempts) {
+      if (!Array.isArray(attempts) || attempts.length === 0) return "";
+      return attempts.map((a, idx) => {
+        const tm = formatShortTime(a.timestamp);
+        const tmPart = tm ? ` - ${tm}` : "";
+        return `L${idx + 1}: Mã ${a.maDe} (${a.score}đ${tmPart})`;
+      }).join(" | ");
+    }
+
+    function formatAttemptCodesBadgesHtml(attempts) {
+      if (!Array.isArray(attempts) || attempts.length === 0) return "-";
+      if (attempts.length === 1) {
+        return `<span class="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 font-mono font-bold">${escapeHtml(attempts[0].maDe)}</span>`;
+      }
+      const titleText = escapeHtml(formatAttemptHistoryText(attempts));
+      return `<div class="flex flex-col items-center gap-1" title="${titleText}">${attempts.map((a, idx) => {
+        const isLast = idx === attempts.length - 1;
+        const cls = isLast
+          ? "bg-emerald-100 text-emerald-900 border border-emerald-300"
+          : "bg-amber-50 text-amber-900 border border-amber-300";
+        return `<span class="px-1.5 py-0.5 rounded-md font-mono text-[10px] font-bold whitespace-nowrap ${cls}">L${idx + 1}: ${escapeHtml(a.maDe)} (${escapeHtml(a.score)}đ)</span>`;
+      }).join("")}</div>`;
+    }
+
+    function getStudentAttemptsForRecord(s) {
+      if (!s) return [];
+      const roster = getActiveRoster();
+      if (roster) {
+        const matchedRow = (currentRosterRowsFull || []).find(r =>
+          Array.isArray(r.attempts) && r.attempts.some(a => a === s || (s.subCode && a.subCode === s.subCode))
+        );
+        if (matchedRow) return matchedRow.attempts;
+
+        const nName = normViText(s.name || "");
+        const list = (currentUnmatchedSubs || []).filter(u => normViText(u.name || "") === nName).slice().reverse();
+        return list.length > 0 ? list : [s];
+      }
+
+      const pool = allSubmissions.filter(x => !isHoa10Record(x) && !isHoa10L2Record(x));
+      const key = `${normViText(s.name || "")}|${normViText(s.className || "")}`;
+      const list = pool.filter(x => `${normViText(x.name || "")}|${normViText(x.className || "")}` === key).slice().reverse();
+      return list.length > 0 ? list : [s];
+    }
+
     function buildRosterView(roster, subjectPool) {
       const normRoster = roster.map(st => ({
         stt: st.stt,
@@ -923,6 +973,7 @@ function doPost(e) {
         norm: normViText(st.name),
         className: st.className || "10C7",
         latestSub: null,
+        attempts: [],
         attemptsCount: 0,
         isDone: false
       }));
@@ -944,6 +995,7 @@ function doPost(e) {
           if (candidates.length === 1) target = candidates[0];
         }
         if (target) {
+          target.attempts.push(sub);
           target.attemptsCount += 1;
           if (!target.latestSub) {
             target.latestSub = sub;
@@ -952,6 +1004,11 @@ function doPost(e) {
         } else {
           unmatchedSubs.push(sub);
         }
+      });
+
+      // Đảo thứ tự để attempts[0] = Lần 1, attempts[n-1] = lần mới nhất
+      normRoster.forEach(r => {
+        if (r.attempts.length > 1) r.attempts.reverse();
       });
 
       return { rosterRows: normRoster, unmatchedSubs };
@@ -1014,10 +1071,12 @@ function doPost(e) {
           const s = row.latestSub;
           if (status === "DONE" && !row.isDone) return false;
           if (status === "PENDING" && row.isDone) return false;
+          if (status === "MULTI" && row.attemptsCount < 2) return false;
           if (status === "VIOLATION" && (!s || (!s.isViolation && s.tabSwitchCount === 0))) return false;
-          if (activeSubject === "HOAHOC10_L2" && code !== "ALL" && (!s || s.maDe !== code)) return false;
+          if (activeSubject === "HOAHOC10_L2" && code !== "ALL" && !row.attempts.some(a => a.maDe === code)) return false;
           if (search) {
-            const hay = normViText(`${row.stt} ${row.name} ${row.className} ${s ? s.maDe : ""} ${s ? s.subCode : ""}`);
+            const codesHay = row.attempts.map(a => a.maDe).join(" ");
+            const hay = normViText(`${row.stt} ${row.name} ${row.className} ${codesHay} ${s ? s.subCode : ""}`);
             if (!hay.includes(search)) return false;
           }
           return true;
@@ -1050,10 +1109,20 @@ function doPost(e) {
         currentRosterRowsFiltered = [];
         currentUnmatchedSubs = [];
 
+        const poolCountMap = new Map();
+        subjectPool.forEach(item => {
+          const k = `${normViText(item.name)}|${normViText(item.className)}`;
+          poolCountMap.set(k, (poolCountMap.get(k) || 0) + 1);
+        });
+
         filteredSubmissions = subjectPool.filter(s => {
           if (cls !== "ALL" && s.className !== cls) return false;
           if (code !== "ALL" && s.maDe !== code) return false;
           if (status === "PENDING") return false;
+          if (status === "MULTI") {
+            const k = `${normViText(s.name)}|${normViText(s.className)}`;
+            if ((poolCountMap.get(k) || 0) < 2) return false;
+          }
           if (status === "VIOLATION" && !s.isViolation && s.tabSwitchCount === 0) return false;
           if (search) {
             const hay = normViText(`${s.name} ${s.className} ${s.subCode} ${s.maDe}`);
@@ -1155,14 +1224,17 @@ function doPost(e) {
             : (s.tabSwitchCount > 0
               ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[11px]">⚠️ Rời ${s.tabSwitchCount} lần</span>`
               : `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[11px]">✅ Tốt</span>`);
-          const triesTag = row.attemptsCount > 1 ? ` <span class="text-[10px] text-slate-400 font-semibold">(${row.attemptsCount} lần)</span>` : "";
+          const triesTag = row.attemptsCount > 1
+            ? ` <span class="inline-block ml-1 px-1.5 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-[10px] font-black">${row.attemptsCount} lần</span>`
+            : ` <span class="inline-block ml-1 px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-bold">1 lần</span>`;
+          const codesCellHtml = formatAttemptCodesBadgesHtml(row.attempts);
 
           return `
             <tr class="hover:bg-emerald-50/30 transition">
               <td class="py-2.5 px-3 text-center font-mono font-bold text-slate-700">${row.stt}</td>
               <td class="py-2.5 px-3 font-bold text-slate-800">${escapeHtml(row.name)}${triesTag}</td>
               <td class="py-2.5 px-2 text-center font-semibold text-slate-700">${escapeHtml(row.className)}</td>
-              <td class="py-2.5 px-2 text-center"><span class="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 font-mono font-bold">${escapeHtml(s.maDe)}</span></td>
+              <td class="py-2.5 px-2 text-center">${codesCellHtml}</td>
               <td class="py-2.5 px-2 text-center"><span class="px-2.5 py-0.5 rounded-lg border font-mono font-black ${scoreCls}">${s.score}</span></td>
               <td class="py-2.5 px-2 text-center font-mono text-slate-600">${escapeHtml(s.correctCount || "-")}</td>
               <td class="py-2.5 px-3 text-slate-600 max-w-[200px] truncate" title="${escapeHtml(s.wrongSummary)}">${escapeHtml(s.wrongSummary || "-")}</td>
@@ -1184,6 +1256,14 @@ function doPost(e) {
         return;
       }
 
+      const ktplPool = allSubmissions.filter(x => !isHoa10Record(x) && !isHoa10L2Record(x));
+      const ktplGroupMap = new Map();
+      ktplPool.slice().reverse().forEach(item => {
+        const k = `${normViText(item.name)}|${normViText(item.className)}`;
+        if (!ktplGroupMap.has(k)) ktplGroupMap.set(k, []);
+        ktplGroupMap.get(k).push(item);
+      });
+
       emptyEl.classList.add("hidden");
       tbody.innerHTML = filteredSubmissions.map((s, idx) => {
         const sc = parseFloat(s.score) || 0;
@@ -1193,11 +1273,17 @@ function doPost(e) {
           : (s.tabSwitchCount > 0
             ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[11px]">⚠️ Rời ${s.tabSwitchCount} lần</span>`
             : `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[11px]">✅ Tốt</span>`);
+        const gKey = `${normViText(s.name)}|${normViText(s.className)}`;
+        const gList = ktplGroupMap.get(gKey) || [s];
+        const attIdx = gList.findIndex(x => x === s || (s.subCode && x.subCode === s.subCode));
+        const attTag = gList.length > 1
+          ? ` <span class="inline-block ml-1 px-1.5 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-[10px] font-black" title="${escapeHtml(formatAttemptHistoryText(gList))}">Lần ${attIdx >= 0 ? attIdx + 1 : 1}/${gList.length}</span>`
+          : "";
 
         return `
           <tr class="hover:bg-slate-50 transition">
             <td class="py-2.5 px-3 text-center font-mono text-slate-500">${idx + 1}</td>
-            <td class="py-2.5 px-3 font-bold text-slate-800">${escapeHtml(s.name)}</td>
+            <td class="py-2.5 px-3 font-bold text-slate-800">${escapeHtml(s.name)}${attTag}</td>
             <td class="py-2.5 px-2 text-center font-semibold text-slate-700">${escapeHtml(s.className)}</td>
             <td class="py-2.5 px-2 text-center"><span class="px-2 py-0.5 rounded-lg bg-indigo-100 text-indigo-800 font-mono font-bold">${escapeHtml(s.maDe)}</span></td>
             <td class="py-2.5 px-2 text-center"><span class="px-2.5 py-0.5 rounded-lg border font-mono font-black ${scoreCls}">${s.score}</span></td>
@@ -1216,6 +1302,8 @@ function doPost(e) {
 
     let currentDetailRecord = null;
     let currentDetailOnlyWrong = false;
+    let currentDetailAttempts = [];
+    let currentDetailAttemptIndex = 0;
 
     function parseMcqChoiceDetail(detailStr, answersDetail) {
       const letters = ["A", "B", "C", "D"];
@@ -1299,7 +1387,7 @@ function doPost(e) {
     }
 
     function buildHoa10L2GradedPaperHtml(s, options = {}) {
-      const { onlyWrong = false, stt = null, forPrint = false } = options;
+      const { onlyWrong = false, stt = null, forPrint = false, attemptLabel = "", attemptHistoryText = "" } = options;
       const letters = ["A", "B", "C", "D"];
       const cleanClass = String(s.className || "10C7").replace(/^lớp\s+/i, "").trim() || "10C7";
       const bank = (typeof HOA10_L2_BANKS !== "undefined" && HOA10_L2_BANKS[s.maDe])
@@ -1433,9 +1521,11 @@ function doPost(e) {
                 <span>Lớp <b>${escapeHtml(cleanClass)}</b></span>
                 <span>•</span>
                 <span>Mã đề <b class="font-mono text-teal-800">${escapeHtml(s.maDe)}</b></span>
+                ${attemptLabel ? `<span>•</span><span><b class="text-indigo-800">${escapeHtml(attemptLabel)}</b></span>` : ""}
                 <span>•</span>
                 <span>Mã nộp: <span class="font-mono">${escapeHtml(s.subCode || "-")}</span></span>
               </div>
+              ${attemptHistoryText ? `<div class="mt-1 text-[10px] font-semibold text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1 inline-block">🔁 Lịch sử các lần làm: ${escapeHtml(attemptHistoryText)}</div>` : ""}
             </div>
             <div class="px-4 py-2 rounded-2xl border-2 text-center shrink-0 ${scoreBadgeCls}">
               <div class="text-[10px] font-bold uppercase tracking-wider opacity-80">Điểm số</div>
@@ -1492,11 +1582,41 @@ function doPost(e) {
       openDetailModalRecord(s);
     }
 
+    function buildAttemptSwitcherHtml() {
+      if (!Array.isArray(currentDetailAttempts) || currentDetailAttempts.length < 2) return "";
+      return `
+        <div class="p-2.5 rounded-2xl bg-amber-50 border border-amber-300 space-y-1.5">
+          <div class="text-[10px] font-black uppercase tracking-wider text-amber-900">📜 Lịch sử các lần làm bài (${currentDetailAttempts.length} lần) — bấm để xem từng lần</div>
+          <div class="flex flex-wrap gap-1.5">
+            ${currentDetailAttempts.map((att, idx) => {
+              const active = idx === currentDetailAttemptIndex;
+              const tm = formatShortTime(att.timestamp);
+              const cls = active
+                ? "bg-amber-600 text-white shadow border-amber-700"
+                : "bg-white text-amber-950 border-amber-300 hover:bg-amber-100";
+              return `<button type="button" onclick="selectDetailAttempt(${idx})" class="px-2.5 py-1 rounded-xl border text-[11px] font-bold transition ${cls}">Lần ${idx + 1} • Mã ${escapeHtml(att.maDe)} • ${escapeHtml(att.score)}đ${tm ? ` (${tm})` : ""}</button>`;
+            }).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function selectDetailAttempt(attemptIdx) {
+      if (!Array.isArray(currentDetailAttempts) || !currentDetailAttempts[attemptIdx]) return;
+      currentDetailAttemptIndex = attemptIdx;
+      renderDetailModalContent();
+    }
+
     function renderHoa10L2DetailModalBody() {
       const s = currentDetailRecord;
       if (!s) return;
       const body = document.getElementById("detail-body");
       const stt = findStudentStt(s.name);
+      const attemptTotal = currentDetailAttempts.length;
+      const attemptLabel = attemptTotal > 1
+        ? `Lần ${currentDetailAttemptIndex + 1}/${attemptTotal}`
+        : (attemptTotal === 1 ? "Lần 1/1" : "");
+      const attemptHistoryText = attemptTotal > 1 ? formatAttemptHistoryText(currentDetailAttempts) : "";
       const allBtnCls = !currentDetailOnlyWrong
         ? "bg-teal-700 text-white shadow"
         : "bg-white border border-slate-300 text-slate-700 hover:bg-slate-100";
@@ -1505,6 +1625,7 @@ function doPost(e) {
         : "bg-white border border-slate-300 text-slate-700 hover:bg-slate-100";
 
       body.innerHTML = `
+        ${buildAttemptSwitcherHtml()}
         <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200">
           <div class="flex items-center gap-1.5">
             <button type="button" onclick="setDetailPaperFilter(false)" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${allBtnCls}">Tất cả 10 câu</button>
@@ -1515,7 +1636,7 @@ function doPost(e) {
             <button type="button" onclick="printSingleGradedPaper()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow transition">🖨️ In / Lưu PDF bài này</button>
           </div>
         </div>
-        <div id="detail-paper-wrap">${buildHoa10L2GradedPaperHtml(s, { onlyWrong: currentDetailOnlyWrong, stt })}</div>
+        <div id="detail-paper-wrap">${buildHoa10L2GradedPaperHtml(s, { onlyWrong: currentDetailOnlyWrong, stt, attemptLabel, attemptHistoryText })}</div>
       `;
     }
 
@@ -1550,13 +1671,21 @@ function doPost(e) {
       const s = currentDetailRecord;
       if (!s) return;
       const stt = findStudentStt(s.name);
-      openPrintableGradedPapers([{ sub: s, stt }], `Phiếu trả bài Hóa 10 Lần 2 - ${s.name}`, currentDetailOnlyWrong);
+      const attemptTotal = currentDetailAttempts.length;
+      const attemptLabel = attemptTotal > 1 ? `Lần ${currentDetailAttemptIndex + 1}/${attemptTotal}` : (attemptTotal === 1 ? "Lần 1/1" : "");
+      const attemptHistoryText = attemptTotal > 1 ? formatAttemptHistoryText(currentDetailAttempts) : "";
+      openPrintableGradedPapers([{ sub: s, stt, attemptLabel, attemptHistoryText }], `Phiếu trả bài Hóa 10 Lần 2 - ${s.name}`, currentDetailOnlyWrong);
     }
 
     function exportAllHoa10L2GradedPapers() {
       const rosterItems = (currentRosterRowsFull || [])
         .filter(r => r.isDone && r.latestSub)
-        .map(r => ({ sub: r.latestSub, stt: r.stt }));
+        .map(r => ({
+          sub: r.latestSub,
+          stt: r.stt,
+          attemptLabel: r.attemptsCount > 1 ? `Lần ${r.attemptsCount}/${r.attemptsCount}` : "Lần 1/1",
+          attemptHistoryText: r.attemptsCount > 1 ? formatAttemptHistoryText(r.attempts) : ""
+        }));
       const fallbackItems = (currentUnmatchedSubs || []).map(u => ({ sub: u, stt: null }));
       const items = rosterItems.length > 0 ? rosterItems : fallbackItems;
 
@@ -1570,7 +1699,13 @@ function doPost(e) {
     function openPrintableGradedPapers(items, title, defaultOnlyWrong = false) {
       const pagesHtml = items.map(item => `
         <section class="student-page mb-6">
-          ${buildHoa10L2GradedPaperHtml(item.sub, { onlyWrong: false, stt: item.stt, forPrint: true })}
+          ${buildHoa10L2GradedPaperHtml(item.sub, {
+            onlyWrong: false,
+            stt: item.stt,
+            forPrint: true,
+            attemptLabel: item.attemptLabel || "",
+            attemptHistoryText: item.attemptHistoryText || ""
+          })}
         </section>
       `).join("\n");
 
@@ -1643,11 +1778,21 @@ function doPost(e) {
     }
 
     function openDetailModalRecord(s) {
-      currentDetailRecord = s;
+      currentDetailAttempts = getStudentAttemptsForRecord(s);
+      const foundIdx = currentDetailAttempts.findIndex(a => a === s || (s.subCode && a.subCode === s.subCode));
+      currentDetailAttemptIndex = foundIdx >= 0 ? foundIdx : Math.max(0, currentDetailAttempts.length - 1);
       currentDetailOnlyWrong = false;
+      renderDetailModalContent();
+    }
+
+    function renderDetailModalContent() {
+      const s = currentDetailAttempts[currentDetailAttemptIndex] || currentDetailRecord;
+      if (!s) return;
+      currentDetailRecord = s;
 
       const cleanClass = String(s.className || "").replace(/^lớp\s+/i, "").trim();
-      document.getElementById("detail-title").innerText = `${s.name} • Lớp ${cleanClass} • Mã đề ${s.maDe}`;
+      const attBadge = currentDetailAttempts.length > 1 ? ` • Lần ${currentDetailAttemptIndex + 1}/${currentDetailAttempts.length}` : "";
+      document.getElementById("detail-title").innerText = `${s.name} • Lớp ${cleanClass} • Mã đề ${s.maDe}${attBadge}`;
       const body = document.getElementById("detail-body");
 
       if (isHoa10L2Record(s)) {
@@ -1678,6 +1823,7 @@ function doPost(e) {
       }
 
       body.innerHTML = `
+        ${buildAttemptSwitcherHtml()}
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-center">
             <div class="text-[11px] text-indigo-600 font-bold uppercase">Tổng điểm</div>
@@ -1868,13 +2014,14 @@ function doPost(e) {
       if (roster && currentRosterRowsFull.length > 0) {
         headers = [
           "STT", "Họ và tên", "Lớp", "Điểm (/10)", "Trạng thái",
-          "Mã đề", "Số câu đúng", "Câu làm sai", "Chi tiết bài làm (C1-C10)", "Số lần nộp",
+          "Mã đề", "Số câu đúng", "Câu làm sai", "Chi tiết bài làm (C1-C10)",
+          "Số lần nộp", "Lịch sử mã đề & điểm mỗi lần",
           "Thời gian làm", "Rời màn hình", "Vi phạm", "Mã nộp bài", "Ngày giờ nộp"
         ];
         rows = currentRosterRowsFull.map(row => {
           const s = row.latestSub;
           if (!s) {
-            return [row.stt, row.name, row.className, "", "Chưa nộp", "", "", "", "", 0, "", "", "", "", ""].map(csvCell).join(",");
+            return [row.stt, row.name, row.className, "", "Chưa nộp", "", "", "", "", 0, "", "", "", "", "", ""].map(csvCell).join(",");
           }
           return [
             row.stt,
@@ -1887,6 +2034,7 @@ function doPost(e) {
             s.wrongSummary,
             s.shortDetail,
             row.attemptsCount,
+            formatAttemptHistoryText(row.attempts),
             s.timeElapsed,
             s.tabSwitchCount,
             s.isViolation ? "CÓ" : "KHÔNG",
@@ -1899,29 +2047,42 @@ function doPost(e) {
           alert("Chưa có dữ liệu bài nộp để xuất Excel!");
           return;
         }
+        const ktplPool = allSubmissions.filter(x => !isHoa10Record(x) && !isHoa10L2Record(x));
+        const gMap = new Map();
+        ktplPool.slice().reverse().forEach(item => {
+          const k = `${normViText(item.name)}|${normViText(item.className)}`;
+          if (!gMap.has(k)) gMap.set(k, []);
+          gMap.get(k).push(item);
+        });
         headers = [
           "STT", "Họ và tên", "Lớp", "Mã đề", "Điểm (/10)",
           "Điểm TN (/5)", "Điểm TLN (/5)", "Số câu đúng",
-          "Câu làm sai", "Chi tiết trả lời ngắn", "Thời gian làm",
-          "Rời màn hình", "Vi phạm", "Mã nộp bài", "Ngày giờ nộp"
+          "Câu làm sai", "Chi tiết trả lời ngắn", "Số lần làm", "Lịch sử mã đề & điểm mỗi lần",
+          "Thời gian làm", "Rời màn hình", "Vi phạm", "Mã nộp bài", "Ngày giờ nộp"
         ];
-        rows = filteredSubmissions.map((s, idx) => [
-          idx + 1,
-          s.name,
-          s.className,
-          s.maDe,
-          s.score,
-          s.mcqScore,
-          s.shortScore,
-          s.correctCount,
-          s.wrongSummary,
-          s.shortDetail,
-          s.timeElapsed,
-          s.tabSwitchCount,
-          s.isViolation ? "CÓ" : "KHÔNG",
-          s.subCode,
-          s.timestamp
-        ].map(csvCell).join(","));
+        rows = filteredSubmissions.map((s, idx) => {
+          const k = `${normViText(s.name)}|${normViText(s.className)}`;
+          const attList = gMap.get(k) || [s];
+          return [
+            idx + 1,
+            s.name,
+            s.className,
+            s.maDe,
+            s.score,
+            s.mcqScore,
+            s.shortScore,
+            s.correctCount,
+            s.wrongSummary,
+            s.shortDetail,
+            attList.length,
+            formatAttemptHistoryText(attList),
+            s.timeElapsed,
+            s.tabSwitchCount,
+            s.isViolation ? "CÓ" : "KHÔNG",
+            s.subCode,
+            s.timestamp
+          ].map(csvCell).join(",");
+        });
       }
 
       const csv = "\uFEFF" + [headers.map(csvCell).join(","), ...rows].join("\r\n");

@@ -318,7 +318,28 @@
     let isStartingQuiz = false;
     let lastTabLeaveTimestamp = 0;
 
-    function assignLocalSequentialCode(studentKey) {
+    const HOA10_L2_SUBMIT_COUNT_KEY = "hoa10_l2_submitted_counts";
+
+    function getSubmittedAttemptCount(studentKey) {
+      if (!studentKey) return 0;
+      try {
+        const map = JSON.parse(localStorage.getItem(HOA10_L2_SUBMIT_COUNT_KEY) || "{}") || {};
+        return Number(map[studentKey] || 0);
+      } catch (e) {
+        return 0;
+      }
+    }
+
+    function incrementSubmittedAttemptCount(studentKey) {
+      if (!studentKey) return;
+      try {
+        const map = JSON.parse(localStorage.getItem(HOA10_L2_SUBMIT_COUNT_KEY) || "{}") || {};
+        map[studentKey] = Number(map[studentKey] || 0) + 1;
+        localStorage.setItem(HOA10_L2_SUBMIT_COUNT_KEY, JSON.stringify(map));
+      } catch (e) {}
+    }
+
+    function assignLocalSequentialCode(studentKey, forceNew = false) {
       const isTestUser = /trai\s*nghiem|test|thu\s*de/i.test(studentKey);
       let assigned = {};
       try {
@@ -327,7 +348,7 @@
         assigned = {};
       }
 
-      if (studentKey && !isTestUser && assigned[studentKey]) {
+      if (studentKey && !isTestUser && !forceNew && assigned[studentKey]) {
         return assigned[studentKey];
       }
 
@@ -354,13 +375,15 @@
       }
 
       const studentKey = `hh10_l2|${normKey(sClass)}|${normKey(name)}`;
+      const prevSubmitted = getSubmittedAttemptCount(studentKey);
+      const forceNew = prevSubmitted > 0;
       const scriptUrl = getGoogleScriptUrl();
 
       if (scriptUrl && scriptUrl.includes("script.google.com")) {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 10000);
         try {
-          const url = `${scriptUrl}?action=nextCode&studentKey=${encodeURIComponent(studentKey)}&_t=${Date.now()}`;
+          const url = `${scriptUrl}?action=nextCode&studentKey=${encodeURIComponent(studentKey)}${forceNew ? "&forceNew=1" : ""}&_t=${Date.now()}`;
           const res = await fetch(url, { signal: controller.signal });
           clearTimeout(timer);
           if (res.ok) {
@@ -377,7 +400,7 @@
         }
       }
 
-      return assignLocalSequentialCode(studentKey);
+      return assignLocalSequentialCode(studentKey, forceNew);
     }
 
     function formatTime(secs) {
@@ -711,6 +734,8 @@
         const right = letters[l.correctIdx] || "?";
         return `${l.qNum}:${chosen}${l.isCorrect ? "=" : "≠"}${right}`;
       }).join(" | ");
+
+      incrementSubmittedAttemptCount(`hh10_l2|${normKey(studentInfo.class)}|${normKey(studentInfo.name)}`);
 
       saveSubmission({
         id: Date.now(),
