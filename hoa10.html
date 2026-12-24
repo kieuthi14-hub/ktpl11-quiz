@@ -17,7 +17,8 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <!-- Canvas Confetti -->
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-  <!-- Question Bank -->
+  <!-- Roster & Question Bank -->
+  <script src="rosters.js"></script>
   <script src="questions_hoa10.js"></script>
   <style>
     body { font-family: 'Lexend', sans-serif; }
@@ -107,8 +108,17 @@
         </div>
 
         <div>
-          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">2. Họ và tên học sinh *</label>
-          <input type="text" id="student-name-input" placeholder="Nhập đầy đủ Họ và tên của em..." class="w-full px-4 py-3 rounded-xl border-2 border-emerald-200 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm bg-white font-semibold text-slate-800 transition">
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-1 flex items-center justify-between">
+            <span>2. Họ và tên học sinh *</span>
+            <button type="button" id="btn-toggle-custom-name" onclick="toggleCustomName()" class="text-[11px] text-emerald-700 hover:text-emerald-900 font-semibold hover:underline">
+              ✍️ Tự gõ tên
+            </button>
+          </label>
+          <select id="student-name-select" class="w-full px-4 py-3 rounded-xl border-2 border-emerald-200 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm bg-white font-semibold text-slate-800 transition">
+            <option value="">-- Bấm vào đây để chọn họ tên (44 học sinh) --</option>
+          </select>
+          <input type="text" id="student-name-input" placeholder="Nhập đầy đủ Họ và tên của em..." class="hidden w-full px-4 py-3 rounded-xl border-2 border-emerald-200 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm bg-white font-semibold text-slate-800 transition">
+          <div class="text-[11px] text-slate-500 mt-1.5 leading-snug">💡 Chọn đúng tên mình theo số thứ tự danh sách lớp 10C7 để cô giáo dễ vào điểm.</div>
         </div>
 
         <div class="space-y-2 pt-1 text-xs text-slate-600">
@@ -416,11 +426,58 @@
       document.getElementById("timeout-modal")?.classList.add("hidden");
     }
 
+    let isManualNameMode = false;
+
+    function initRosterDropdown() {
+      const sel = document.getElementById("student-name-select");
+      const roster = (typeof CLASS_ROSTERS !== "undefined" && CLASS_ROSTERS["10C7"]) || [];
+      if (!sel || roster.length === 0) return;
+
+      sel.innerHTML = `<option value="">-- Bấm vào đây để chọn họ tên (${roster.length} học sinh) --</option>`;
+      const testOpt = document.createElement("option");
+      testOpt.value = "Giáo viên trải nghiệm đề";
+      testOpt.innerText = "⭐ Giáo viên trải nghiệm đề";
+      sel.appendChild(testOpt);
+
+      roster.forEach(st => {
+        const opt = document.createElement("option");
+        opt.value = st.name;
+        opt.innerText = `${st.stt}. ${st.name}`;
+        sel.appendChild(opt);
+      });
+    }
+
+    function toggleCustomName(forceState) {
+      const sel = document.getElementById("student-name-select");
+      const inp = document.getElementById("student-name-input");
+      const btn = document.getElementById("btn-toggle-custom-name");
+      isManualNameMode = typeof forceState === "boolean" ? forceState : !isManualNameMode;
+      if (isManualNameMode) {
+        sel?.classList.add("hidden");
+        inp?.classList.remove("hidden");
+        inp?.focus();
+        if (btn) btn.innerText = "📋 Chọn từ danh sách";
+      } else {
+        sel?.classList.remove("hidden");
+        inp?.classList.add("hidden");
+        if (btn) btn.innerText = "✍️ Tự gõ tên";
+      }
+    }
+
+    function getSelectedStudentName() {
+      if (isManualNameMode) {
+        return (document.getElementById("student-name-input")?.value || "").trim();
+      }
+      return (document.getElementById("student-name-select")?.value || "").trim();
+    }
+
+    document.addEventListener("DOMContentLoaded", initRosterDropdown);
+
     function startQuiz() {
       const sClass = (document.getElementById("student-class-input")?.value || "").trim();
-      const name = (document.getElementById("student-name-input")?.value || "").trim();
+      const name = getSelectedStudentName();
       if (!sClass || !name) {
-        alert("Em vui lòng nhập đầy đủ Lớp và Họ tên trước khi bắt đầu làm bài nhé!");
+        alert("Em vui lòng chọn đúng Họ và tên của mình trong danh sách trước khi bắt đầu làm bài nhé!");
         return;
       }
 
