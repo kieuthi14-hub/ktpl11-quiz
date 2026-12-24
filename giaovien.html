@@ -13,6 +13,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700;800&family=Fira+Code:wght@500;600&display=swap" rel="stylesheet">
+  <!-- html2canvas để xuất ảnh phiếu trả bài từng học sinh -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="rosters.js"></script>
   <script src="questions_kttx.js"></script>
   <script src="questions_hoa10.js"></script>
@@ -219,6 +221,9 @@
           </div>
 
           <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button type="button" id="btn-export-graded-papers" onclick="exportAllHoa10L2GradedPapers()" class="hidden bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow transition flex items-center gap-1.5">
+              <span>📄</span> <span>Xuất Phiếu Trả Bài Cả Lớp (In / PDF)</span>
+            </button>
             <button type="button" id="btn-zalo-pending" onclick="copyZaloPendingReminder()" class="hidden bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow transition flex items-center gap-1.5">
               <span>📢</span> <span>Nhắc Zalo chưa nộp</span>
             </button>
@@ -281,7 +286,7 @@
 
   <!-- MODAL XEM CHI TIẾT BÀI LÀM HỌC SINH -->
   <div id="detail-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-3 hidden">
-    <div class="bg-white w-full max-w-2xl max-h-[90vh] rounded-3xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
+    <div class="bg-white w-full max-w-3xl max-h-[90vh] rounded-3xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
       <div class="bg-indigo-800 text-white p-4 flex items-center justify-between">
         <div>
           <div class="text-[11px] uppercase tracking-wider text-indigo-200 font-bold">Chi tiết bài làm học sinh</div>
@@ -553,6 +558,7 @@
       document.getElementById("code-distribution-card")?.classList.toggle("hidden", !showCodes);
       document.getElementById("filter-code")?.classList.toggle("hidden", !showCodes);
       document.getElementById("seq-status-badge")?.classList.toggle("hidden", !showCodes);
+      document.getElementById("btn-export-graded-papers")?.classList.toggle("hidden", !isHoa2);
 
       const fc = document.getElementById("filter-code");
       if (fc) {
@@ -1009,10 +1015,13 @@ function doPost(e) {
           if (view.unmatchedSubs.length > 0) {
             unmatchedCard.classList.remove("hidden");
             document.getElementById("unmatched-heading").innerText = `⚠️ ${view.unmatchedSubs.length} bài nộp ngoài danh sách (tự gõ tên viết tắt / GV thử đề)`;
-            document.getElementById("unmatched-list").innerHTML = view.unmatchedSubs.map(u => `
+            document.getElementById("unmatched-list").innerHTML = view.unmatchedSubs.map((u, i) => `
               <div class="bg-white rounded-xl p-2.5 border border-amber-200 flex flex-wrap items-center justify-between gap-2">
                 <div><b>${escapeHtml(u.name || "(Không tên)")}</b> • Lớp ${escapeHtml(u.className)} • Mã ${escapeHtml(u.maDe)} • Điểm: <b class="text-indigo-700">${escapeHtml(u.score)}</b></div>
-                <div class="font-mono text-[11px] text-slate-500">${escapeHtml(u.timestamp)}</div>
+                <div class="flex items-center gap-2">
+                  <span class="font-mono text-[11px] text-slate-500">${escapeHtml(u.timestamp)}</span>
+                  <button type="button" onclick="openUnmatchedDetailModal(${i})" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold px-2 py-1 rounded-lg border border-indigo-200 transition">🔍 Xem</button>
+                </div>
               </div>
             `).join("");
           } else {
@@ -1191,13 +1200,447 @@ function doPost(e) {
       }).join("");
     }
 
+    let currentDetailRecord = null;
+    let currentDetailOnlyWrong = false;
+
+    function parseMcqChoiceDetail(detailStr, answersDetail) {
+      const letters = ["A", "B", "C", "D"];
+      const map = new Map();
+      const raw = String(detailStr || "").trim();
+
+      if (raw) {
+        const re = /(\d+)\s*:\s*([A-D-])\s*([=≠!=]+)\s*([A-D?])/gi;
+        let m;
+        while ((m = re.exec(raw)) !== null) {
+          const qNum = parseInt(m[1], 10);
+          const chosenLetter = m[2].toUpperCase();
+          const op = m[3];
+          const correctLetter = m[4].toUpperCase();
+          const chosenIdx = chosenLetter === "-" ? null : letters.indexOf(chosenLetter);
+          const correctIdx = letters.indexOf(correctLetter);
+          const isCorrect = op === "=" || (chosenLetter !== "-" && chosenLetter === correctLetter);
+          map.set(qNum, {
+            qNum,
+            chosenLetter,
+            chosenIdx: chosenIdx >= 0 ? chosenIdx : null,
+            correctLetter,
+            correctIdx: correctIdx >= 0 ? correctIdx : null,
+            isCorrect
+          });
+        }
+      }
+
+      if (map.size === 0 && Array.isArray(answersDetail) && answersDetail.length > 0) {
+        answersDetail.forEach(item => {
+          const qNum = Number(item.qNum);
+          if (!qNum) return;
+          const chosenIdx = (item.selectedIdx !== null && item.selectedIdx !== undefined && item.selectedIdx >= 0 && item.selectedIdx <= 3)
+            ? Number(item.selectedIdx)
+            : null;
+          const correctIdx = (item.correctIdx !== null && item.correctIdx !== undefined && item.correctIdx >= 0 && item.correctIdx <= 3)
+            ? Number(item.correctIdx)
+            : null;
+          const chosenLetter = chosenIdx !== null ? letters[chosenIdx] : "-";
+          const correctLetter = correctIdx !== null ? letters[correctIdx] : "?";
+          map.set(qNum, {
+            qNum,
+            chosenLetter,
+            chosenIdx,
+            correctLetter,
+            correctIdx,
+            isCorrect: Boolean(item.isCorrect)
+          });
+        });
+      }
+
+      return { map, hasDetailedChoices: map.size > 0 };
+    }
+
+    function parseWrongSummarySet(wrongSummary) {
+      const set = new Set();
+      const raw = String(wrongSummary || "");
+      const re = /C(\d+)/gi;
+      let m;
+      while ((m = re.exec(raw)) !== null) {
+        set.add(parseInt(m[1], 10));
+      }
+      return set;
+    }
+
+    function findStudentStt(name) {
+      if (typeof CLASS_ROSTERS === "undefined" || !Array.isArray(CLASS_ROSTERS["10C7"])) return null;
+      const nName = normViText(name || "");
+      if (!nName) return null;
+      const roster = CLASS_ROSTERS["10C7"];
+      const exact = roster.find(r => normViText(r.name) === nName);
+      if (exact) return exact.stt;
+      if (nName.length >= 4) {
+        const candidates = roster.filter(r => {
+          const nr = normViText(r.name);
+          return nr.includes(nName) || nName.includes(nr);
+        });
+        if (candidates.length === 1) return candidates[0].stt;
+      }
+      return null;
+    }
+
+    function buildHoa10L2GradedPaperHtml(s, options = {}) {
+      const { onlyWrong = false, stt = null, forPrint = false } = options;
+      const letters = ["A", "B", "C", "D"];
+      const cleanClass = String(s.className || "10C7").replace(/^lớp\s+/i, "").trim() || "10C7";
+      const bank = (typeof HOA10_L2_BANKS !== "undefined" && HOA10_L2_BANKS[s.maDe])
+        ? HOA10_L2_BANKS[s.maDe]
+        : ((typeof HOA10_L2_BANKS !== "undefined" && HOA10_L2_BANKS["101"]) || []);
+      const parsed = parseMcqChoiceDetail(s.shortDetail, s.answersDetail);
+      const wrongSet = parsed.hasDetailedChoices ? new Set() : parseWrongSummarySet(s.wrongSummary);
+      const sttText = stt !== null && stt !== undefined && stt !== "" ? `STT ${stt}` : "Ngoài DS";
+      const sc = parseFloat(s.score) || 0;
+      const scoreBadgeCls = sc >= 8 ? "bg-emerald-50 border-emerald-300 text-emerald-800" : (sc >= 5 ? "bg-indigo-50 border-indigo-300 text-indigo-800" : "bg-rose-50 border-rose-300 text-rose-800");
+      const violationText = s.isViolation
+        ? `Thu sớm (rời ${s.tabSwitchCount} lần)`
+        : (s.tabSwitchCount > 0 ? `Rời màn hình ${s.tabSwitchCount} lần` : "Trung thực (0 lần rời)");
+
+      const resolvedQuestions = bank.map(q => {
+        const entry = parsed.map.get(q.qNum);
+        const correctIdx = q.answer;
+        const correctLetter = letters[correctIdx] || "?";
+        let chosenIdx = null;
+        let chosenLetter = "-";
+        let isCorrect = false;
+        let hasChoice = parsed.hasDetailedChoices && !!entry;
+
+        if (entry) {
+          chosenIdx = entry.chosenIdx;
+          chosenLetter = entry.chosenLetter;
+          isCorrect = entry.isCorrect;
+        } else if (!parsed.hasDetailedChoices) {
+          isCorrect = !wrongSet.has(q.qNum);
+        }
+
+        return { q, correctIdx, correctLetter, chosenIdx, chosenLetter, isCorrect, hasChoice };
+      });
+
+      const wrongCount = resolvedQuestions.filter(item => !item.isCorrect).length;
+
+      const summaryStripHtml = resolvedQuestions.map(item => {
+        if (item.isCorrect) {
+          const picked = item.hasChoice ? item.chosenLetter : item.correctLetter;
+          return `
+            <div class="p-1.5 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-900 text-center leading-tight">
+              <div class="text-[10px] font-bold text-emerald-700">C${item.q.qNum}</div>
+              <div class="text-[11px] font-black font-mono">${picked} ✓</div>
+            </div>
+          `;
+        }
+        const pickedLabel = item.hasChoice ? (item.chosenLetter === "-" ? "Trống" : item.chosenLetter) : "Sai";
+        return `
+          <div class="p-1.5 rounded-lg border border-rose-300 bg-rose-50 text-rose-900 text-center leading-tight">
+            <div class="text-[10px] font-bold text-rose-700">C${item.q.qNum}</div>
+            <div class="text-[11px] font-black font-mono">${pickedLabel} ✗</div>
+            <div class="text-[9px] font-bold text-emerald-700">ĐA: ${item.correctLetter}</div>
+          </div>
+        `;
+      }).join("");
+
+      const filteredList = (onlyWrong && !forPrint)
+        ? resolvedQuestions.filter(item => !item.isCorrect)
+        : resolvedQuestions;
+
+      const questionsHtml = filteredList.length === 0
+        ? `<div class="p-5 rounded-2xl border border-emerald-200 bg-emerald-50 text-center text-emerald-900 font-bold text-sm">🎉 Học sinh làm đúng 10/10 câu — không có câu sai nào!</div>`
+        : filteredList.map(item => {
+            const { q, correctIdx, chosenIdx, isCorrect, hasChoice } = item;
+            const statusBadge = isCorrect
+              ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black shrink-0">✅ Đúng</span>`
+              : (hasChoice && chosenIdx === null
+                ? `<span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[10px] font-black shrink-0">⚪ Bỏ trống</span>`
+                : `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-black shrink-0">❌ Sai</span>`);
+
+            const optionsHtml = q.options.map((opt, idx) => {
+              const isRightOpt = idx === correctIdx;
+              const isChosenOpt = hasChoice && chosenIdx === idx;
+              let cls = "bg-slate-50 border-slate-200 text-slate-700";
+              let tag = "";
+              if (isRightOpt && isChosenOpt) {
+                cls = "bg-emerald-50 border-emerald-500 text-emerald-950 font-bold ring-1 ring-emerald-300";
+                tag = `<span class="text-[10px] font-black text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded shrink-0">✓ Em chọn đúng</span>`;
+              } else if (isRightOpt) {
+                cls = "bg-emerald-50 border-emerald-400 text-emerald-950 font-bold";
+                tag = `<span class="text-[10px] font-black text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded shrink-0">✓ Đáp án đúng</span>`;
+              } else if (isChosenOpt) {
+                cls = "bg-rose-50 border-rose-400 text-rose-950 font-bold";
+                tag = `<span class="text-[10px] font-black text-rose-700 bg-rose-100 px-1.5 py-0.5 rounded shrink-0">✗ Em đã chọn</span>`;
+              }
+              return `
+                <div class="p-2 rounded-xl border flex items-start justify-between gap-2 ${cls}">
+                  <div class="flex items-start gap-1.5 min-w-0 flex-grow">
+                    <b class="font-mono shrink-0">${letters[idx]}.</b>
+                    <span class="chem-formula leading-relaxed flex-grow">${opt}</span>
+                  </div>
+                  ${tag}
+                </div>
+              `;
+            }).join("");
+
+            const cardStateClass = isCorrect ? "q-is-correct border-emerald-200" : "q-is-wrong border-rose-200";
+            return `
+              <div class="question-card p-3 rounded-2xl border ${cardStateClass} bg-white space-y-2">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="font-bold text-slate-900 leading-snug chem-formula">
+                    <span class="${isCorrect ? "text-emerald-700" : "text-rose-700"}">Câu ${q.qNum}:</span> ${q.q}
+                  </div>
+                  ${statusBadge}
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">${optionsHtml}</div>
+                <div class="text-[11px] text-slate-600 bg-slate-50 border border-slate-200/70 rounded-xl px-2.5 py-1.5 leading-relaxed chem-formula">
+                  <b>💡 Giải thích:</b> ${q.exp}
+                </div>
+              </div>
+            `;
+          }).join("");
+
+      const legacyNotice = !parsed.hasDetailedChoices
+        ? `<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-[11px] font-medium">⚠️ <b>Lưu ý:</b> Bài nộp cũ này chưa lưu chữ cái phương án học sinh đã bấm chọn, hệ thống vẫn hiển thị đúng câu nào sai (dựa trên cột Câu làm sai) và đáp án chuẩn để học sinh đối chiếu. Các bài nộp mới từ hôm nay sẽ ghi đầy đủ lựa chọn A/B/C/D của từng câu.</div>`
+        : "";
+
+      const allRightPrintNotice = forPrint && wrongCount === 0
+        ? `<div class="all-right-only-wrong-msg hidden p-4 rounded-2xl border border-emerald-200 bg-emerald-50 text-center text-emerald-900 font-bold text-sm">🎉 Học sinh làm đúng 10/10 câu — không có câu sai nào!</div>`
+        : "";
+
+      return `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 text-xs">
+          <div class="border-b-2 border-teal-700 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div class="text-[10px] font-black uppercase tracking-wider text-teal-700">Phiếu trả bài kiểm tra thường xuyên • Hóa học 10 (Lần 2)</div>
+              <h4 class="text-base font-black text-slate-900 mt-0.5">${escapeHtml(s.name)}</h4>
+              <div class="text-[11px] text-slate-600 mt-0.5 flex flex-wrap gap-x-2 gap-y-0.5">
+                <span><b>${escapeHtml(sttText)}</b></span>
+                <span>•</span>
+                <span>Lớp <b>${escapeHtml(cleanClass)}</b></span>
+                <span>•</span>
+                <span>Mã đề <b class="font-mono text-teal-800">${escapeHtml(s.maDe)}</b></span>
+                <span>•</span>
+                <span>Mã nộp: <span class="font-mono">${escapeHtml(s.subCode || "-")}</span></span>
+              </div>
+            </div>
+            <div class="px-4 py-2 rounded-2xl border-2 text-center shrink-0 ${scoreBadgeCls}">
+              <div class="text-[10px] font-bold uppercase tracking-wider opacity-80">Điểm số</div>
+              <div class="text-2xl font-black font-mono leading-none mt-0.5">${escapeHtml(s.score)}/10</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+            <div class="p-2 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="text-[10px] text-slate-500 font-bold uppercase">Số câu đúng</div>
+              <div class="font-black font-mono text-slate-800 mt-0.5">${escapeHtml(s.correctCount || "-")}</div>
+            </div>
+            <div class="p-2 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="text-[10px] text-slate-500 font-bold uppercase">Thời gian làm</div>
+              <div class="font-black font-mono text-slate-800 mt-0.5">${escapeHtml(s.timeElapsed || "00:00")}</div>
+            </div>
+            <div class="p-2 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="text-[10px] text-slate-500 font-bold uppercase">Giám sát</div>
+              <div class="font-bold mt-0.5 ${s.isViolation || s.tabSwitchCount > 0 ? "text-rose-700" : "text-emerald-700"}">${violationText}</div>
+            </div>
+            <div class="p-2 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="text-[10px] text-slate-500 font-bold uppercase">Ngày giờ nộp</div>
+              <div class="font-mono font-bold text-slate-700 text-[10px] mt-0.5">${escapeHtml(s.timestamp || "-")}</div>
+            </div>
+          </div>
+
+          <div>
+            <div class="text-[10px] font-black uppercase tracking-wider text-slate-600 mb-1.5">Bảng tổng hợp kết quả (Câu 1 → 10)</div>
+            <div class="grid grid-cols-5 sm:grid-cols-10 gap-1.5">${summaryStripHtml}</div>
+          </div>
+
+          ${legacyNotice}
+
+          <div class="space-y-2.5 pt-1">
+            <div class="text-[10px] font-black uppercase tracking-wider text-slate-600 detail-section-label">
+              ${onlyWrong && !forPrint ? `Chi tiết câu làm sai (${wrongCount} câu)` : "Chi tiết từng câu hỏi & đáp án đúng"}
+            </div>
+            ${allRightPrintNotice}
+            ${questionsHtml}
+          </div>
+        </div>
+      `;
+    }
+
     function openDetailModal(idx) {
       const s = filteredSubmissions[idx];
       if (!s) return;
+      openDetailModalRecord(s);
+    }
+
+    function openUnmatchedDetailModal(idx) {
+      const s = currentUnmatchedSubs[idx];
+      if (!s) return;
+      openDetailModalRecord(s);
+    }
+
+    function renderHoa10L2DetailModalBody() {
+      const s = currentDetailRecord;
+      if (!s) return;
+      const body = document.getElementById("detail-body");
+      const stt = findStudentStt(s.name);
+      const allBtnCls = !currentDetailOnlyWrong
+        ? "bg-teal-700 text-white shadow"
+        : "bg-white border border-slate-300 text-slate-700 hover:bg-slate-100";
+      const wrongBtnCls = currentDetailOnlyWrong
+        ? "bg-rose-600 text-white shadow"
+        : "bg-white border border-slate-300 text-slate-700 hover:bg-slate-100";
+
+      body.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200">
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="setDetailPaperFilter(false)" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${allBtnCls}">Tất cả 10 câu</button>
+            <button type="button" onclick="setDetailPaperFilter(true)" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${wrongBtnCls}">Chỉ câu làm sai ❌</button>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" onclick="downloadStudentGradedPaper()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow transition">📸 Tải ảnh phiếu trả bài (.PNG)</button>
+            <button type="button" onclick="printSingleGradedPaper()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow transition">🖨️ In / Lưu PDF bài này</button>
+          </div>
+        </div>
+        <div id="detail-paper-wrap">${buildHoa10L2GradedPaperHtml(s, { onlyWrong: currentDetailOnlyWrong, stt })}</div>
+      `;
+    }
+
+    function setDetailPaperFilter(onlyWrong) {
+      currentDetailOnlyWrong = Boolean(onlyWrong);
+      renderHoa10L2DetailModalBody();
+    }
+
+    async function downloadStudentGradedPaper() {
+      const s = currentDetailRecord;
+      const wrap = document.getElementById("detail-paper-wrap");
+      if (!s || !wrap) return;
+      if (typeof html2canvas !== "function") {
+        alert("Trình duyệt chưa tải xong công cụ xuất ảnh (html2canvas). Cô kiểm tra mạng hoặc bấm nút In / Lưu PDF nhé!");
+        return;
+      }
+      try {
+        const canvas = await html2canvas(wrap, { scale: 2, backgroundColor: "#ffffff", useCORS: true });
+        const link = document.createElement("a");
+        const stt = findStudentStt(s.name);
+        const sttPrefix = stt !== null ? `STT${stt}_` : "";
+        const safeName = String(s.name || "hoc_sinh").trim().replace(/\s+/g, "_").replace(/[\\/:*?"<>|]/g, "");
+        link.download = `Tra_Bai_Hoa10_Lan2_${sttPrefix}${safeName}_Ma${s.maDe}.png`;
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+      } catch (e) {
+        alert("Không thể xuất ảnh tự động. Cô có thể bấm nút 'In / Lưu PDF bài này' nhé!");
+      }
+    }
+
+    function printSingleGradedPaper() {
+      const s = currentDetailRecord;
+      if (!s) return;
+      const stt = findStudentStt(s.name);
+      openPrintableGradedPapers([{ sub: s, stt }], `Phiếu trả bài Hóa 10 Lần 2 - ${s.name}`, currentDetailOnlyWrong);
+    }
+
+    function exportAllHoa10L2GradedPapers() {
+      const rosterItems = (currentRosterRowsFull || [])
+        .filter(r => r.isDone && r.latestSub)
+        .map(r => ({ sub: r.latestSub, stt: r.stt }));
+      const fallbackItems = (currentUnmatchedSubs || []).map(u => ({ sub: u, stt: null }));
+      const items = rosterItems.length > 0 ? rosterItems : fallbackItems;
+
+      if (items.length === 0) {
+        alert("Chưa có học sinh nào nộp bài KTTX Hóa 10 – Lần 2 để xuất phiếu trả bài!");
+        return;
+      }
+      openPrintableGradedPapers(items, `Phiếu trả bài KTTX Hóa 10 Lần 2 - Lớp 10C7 (${items.length} bài)`, false);
+    }
+
+    function openPrintableGradedPapers(items, title, defaultOnlyWrong = false) {
+      const pagesHtml = items.map(item => `
+        <section class="student-page mb-6">
+          ${buildHoa10L2GradedPaperHtml(item.sub, { onlyWrong: false, stt: item.stt, forPrint: true })}
+        </section>
+      `).join("\n");
+
+      const docHtml = `<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${escapeHtml(title)}</title>
+  <script src="https://cdn.tailwindcss.com"><\/script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700;800&family=Fira+Code:wght@500;600&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Lexend', sans-serif; background: #f1f5f9; color: #0f172a; }
+    .font-mono { font-family: 'Fira Code', monospace; }
+    .chem-formula sup { font-size: 0.74em; line-height: 0; position: relative; vertical-align: baseline; top: -0.45em; }
+    .chem-formula sub { font-size: 0.74em; line-height: 0; position: relative; vertical-align: baseline; bottom: -0.25em; }
+    body.only-wrong .q-is-correct { display: none !important; }
+    body.only-wrong .all-right-only-wrong-msg { display: block !important; }
+    @media print {
+      @page { size: A4 portrait; margin: 10mm; }
+      body { background: #ffffff !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      .no-print { display: none !important; }
+      .print-container { max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
+      .student-page { margin: 0 !important; page-break-after: always; break-after: page; }
+      .student-page:last-child { page-break-after: auto; break-after: auto; }
+      .question-card { break-inside: avoid; page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body class="${defaultOnlyWrong ? "only-wrong" : ""}">
+  <div class="no-print sticky top-0 z-50 bg-indigo-900 text-white px-4 py-3 shadow-lg flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <div class="font-black text-sm">📄 ${escapeHtml(title)}</div>
+      <div class="text-[11px] text-indigo-200">Mỗi học sinh được tách riêng 1 trang theo thứ tự STT • Khi in chọn "Lưu dưới dạng PDF" và bật "Đồ họa nền" để giữ màu đẹp nhất.</div>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <button type="button" id="btn-mode-all" onclick="setMode(false)" class="px-3 py-1.5 rounded-lg text-xs font-bold ${!defaultOnlyWrong ? "bg-white text-indigo-900" : "bg-indigo-800 text-indigo-100 border border-indigo-600"}">Hiện cả 10 câu</button>
+      <button type="button" id="btn-mode-wrong" onclick="setMode(true)" class="px-3 py-1.5 rounded-lg text-xs font-bold ${defaultOnlyWrong ? "bg-rose-500 text-white" : "bg-indigo-800 text-indigo-100 border border-indigo-600"}">Chỉ bảng tổng hợp + câu sai</button>
+      <button type="button" onclick="window.print()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black px-4 py-1.5 rounded-lg text-xs shadow">🖨️ In / Lưu thành PDF</button>
+    </div>
+  </div>
+  <main class="print-container max-w-4xl mx-auto p-4">${pagesHtml}</main>
+  <script>
+    function setMode(onlyWrong) {
+      document.body.classList.toggle("only-wrong", !!onlyWrong);
+      var bAll = document.getElementById("btn-mode-all");
+      var bWrong = document.getElementById("btn-mode-wrong");
+      if (bAll) bAll.className = "px-3 py-1.5 rounded-lg text-xs font-bold " + (!onlyWrong ? "bg-white text-indigo-900" : "bg-indigo-800 text-indigo-100 border border-indigo-600");
+      if (bWrong) bWrong.className = "px-3 py-1.5 rounded-lg text-xs font-bold " + (onlyWrong ? "bg-rose-500 text-white" : "bg-indigo-800 text-indigo-100 border border-indigo-600");
+    }
+  <\/script>
+</body>
+</html>`;
+
+      const win = window.open("", "_blank");
+      if (win) {
+        win.document.open();
+        win.document.write(docHtml);
+        win.document.close();
+      } else {
+        const blob = new Blob([docHtml], { type: "text/html;charset=utf-8" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "Phieu_Tra_Bai_Hoa10_Lan2_10C7.html";
+        link.click();
+        alert("Trình duyệt đã chặn cửa sổ bật lên nên hệ thống đã tải xuống file Phieu_Tra_Bai_Hoa10_Lan2_10C7.html. Cô mở file đó và bấm Ctrl + P để in / lưu PDF nhé!");
+      }
+    }
+
+    function openDetailModalRecord(s) {
+      currentDetailRecord = s;
+      currentDetailOnlyWrong = false;
 
       const cleanClass = String(s.className || "").replace(/^lớp\s+/i, "").trim();
       document.getElementById("detail-title").innerText = `${s.name} • Lớp ${cleanClass} • Mã đề ${s.maDe}`;
       const body = document.getElementById("detail-body");
+
+      if (isHoa10L2Record(s)) {
+        renderHoa10L2DetailModalBody();
+        document.getElementById("detail-modal").classList.remove("hidden");
+        return;
+      }
 
       let shortRowsHtml = "";
       if (Array.isArray(s.shortAnswers) && s.shortAnswers.length > 0) {
@@ -1411,13 +1854,13 @@ function doPost(e) {
       if (roster && currentRosterRowsFull.length > 0) {
         headers = [
           "STT", "Họ và tên", "Lớp", "Điểm (/10)", "Trạng thái",
-          "Mã đề", "Số câu đúng", "Câu làm sai", "Số lần nộp",
+          "Mã đề", "Số câu đúng", "Câu làm sai", "Chi tiết bài làm (C1-C10)", "Số lần nộp",
           "Thời gian làm", "Rời màn hình", "Vi phạm", "Mã nộp bài", "Ngày giờ nộp"
         ];
         rows = currentRosterRowsFull.map(row => {
           const s = row.latestSub;
           if (!s) {
-            return [row.stt, row.name, row.className, "", "Chưa nộp", "", "", "", 0, "", "", "", "", ""].map(csvCell).join(",");
+            return [row.stt, row.name, row.className, "", "Chưa nộp", "", "", "", "", 0, "", "", "", "", ""].map(csvCell).join(",");
           }
           return [
             row.stt,
@@ -1428,6 +1871,7 @@ function doPost(e) {
             s.maDe,
             s.correctCount,
             s.wrongSummary,
+            s.shortDetail,
             row.attemptsCount,
             s.timeElapsed,
             s.tabSwitchCount,

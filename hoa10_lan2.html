@@ -609,6 +609,8 @@
       userAnswersLog.push({
         qNum: qData.qNum,
         origNum: qData.origNum,
+        selectedIdx: selectedIdx,
+        correctIdx: qData.correctIndex,
         isCorrect: isCorrect
       });
 
@@ -645,6 +647,8 @@
           userAnswersLog.push({
             qNum: q.qNum,
             origNum: q.origNum,
+            selectedIdx: null,
+            correctIdx: q.correctIndex,
             isCorrect: false
           });
         }
@@ -699,6 +703,15 @@
       const wrongList = sortedLogs.filter(l => !l.isCorrect).map(l => `C${l.qNum}`);
       const wrongSummary = wrongList.length > 0 ? `Sai: ${wrongList.join(", ")}` : "Đúng 100%";
 
+      // Lưu chi tiết đáp án từng câu vào cột shortDetail (cột 12 Google Sheet) để GV xuất phiếu trả bài hôm sau
+      // Học sinh vẫn KHÔNG thấy đáp án khi nộp bài (SHOW_ANSWERS_AFTER_SUBMIT = false)
+      const letters = ["A", "B", "C", "D"];
+      const choiceDetailStr = sortedLogs.map(l => {
+        const chosen = (l.selectedIdx !== null && l.selectedIdx !== undefined && letters[l.selectedIdx]) ? letters[l.selectedIdx] : "-";
+        const right = letters[l.correctIdx] || "?";
+        return `${l.qNum}:${chosen}${l.isCorrect ? "=" : "≠"}${right}`;
+      }).join(" | ");
+
       saveSubmission({
         id: Date.now(),
         subject: "HOAHOC10_L2",
@@ -712,7 +725,8 @@
         shortScore: 0,
         correctCount: `${score}/${currentQuiz.length}`,
         wrongSummary: wrongSummary,
-        shortDetail: "",
+        shortDetail: choiceDetailStr,
+        answersDetail: sortedLogs,
         timeElapsed: timeElapsedStr,
         timestamp: dateFormatted,
         tabSwitchCount: tabSwitchCount,
